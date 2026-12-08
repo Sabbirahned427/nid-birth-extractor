@@ -40,6 +40,15 @@ enum class FieldCategory {
     MIXED,
 }
 
+enum class FieldGroup(
+    val titleEn: String,
+    val titleBn: String,
+) {
+    PERSONAL("Personal Info", "ব্যক্তিগত তথ্য"),
+    PARENTS("Parent Info", "পিতা-মাতার তথ্য"),
+    ID_BIRTH("ID & Birth Info", "পরিচয় ও জন্ম সংক্রান্ত তথ্য"),
+}
+
 data class ExtractedField(
     val key: String,
     val labelEn: String,
@@ -49,6 +58,7 @@ data class ExtractedField(
     val confidence: Float? = null,
     val isLowConfidence: Boolean = false,
     val category: FieldCategory = FieldCategory.MIXED,
+    val group: FieldGroup = FieldGroup.PERSONAL,
     val isMultiline: Boolean = false,
 )
 
@@ -66,8 +76,8 @@ data class OcrResult(
 data class ImageAdjustments(
     val rotationDegrees: Int = 0,
     val brightness: Float = 0f,     // -80f .. +80f
-    val contrast: Float = 1.15f,    // 0.6f .. 2.2f
-    val enhanceForOcr: Boolean = true, // Grayscale + low-res upscaling
+    val contrast: Float = 1.2f,     // 0.6f .. 2.2f
+    val enhanceForOcr: Boolean = true, // Grayscale + contrast + low-res upscaling
     val cropLeftFrac: Float = 0f,
     val cropTopFrac: Float = 0f,
     val cropRightFrac: Float = 1f,

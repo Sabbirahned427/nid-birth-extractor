@@ -54,6 +54,36 @@ class ExtractorParserTest {
     }
 
     @Test
+    fun nidParserCleansNoisyTokensIsolatesAddressAndFixesBrokenDates() {
+        val noisyLines = listOf(
+            OcrLine("ঠিকানা: গ্রাম- শিমুলতলী, ডাকঘর- গাজীপুর, জেলা- গাজীপুর", 82f),
+            OcrLine("নাম: as মোঃ কামরুল হাসান । চু _]", 76f),
+            OcrLine("as MD KAMRUL HASAN | / 4", 79f),
+            OcrLine("পিতা: ১. মোঃ মোবারক আলী / 4", 75f),
+            OcrLine("মাতা: _ মোছাঃ হালিমা খাতুন |", 74f),
+            OcrLine("Date of Birth: 0 5 Aug 1995", 81f),
+            OcrLine("NID No: 1995331024501", 88f),
+        )
+        val result = OcrResult(
+            rawText = noisyLines.joinToString("\n") { it.text },
+            meanConfidence = 79f,
+            lines = noisyLines,
+        )
+
+        val fields = DocumentParser.parseNidCard(result).associateBy { it.key }
+        assertEquals("মোঃ কামরুল হাসান", fields["name_bn"]?.value)
+        assertEquals("MD KAMRUL HASAN", fields["name_en"]?.value)
+        assertEquals("মোঃ মোবারক আলী", fields["father_bn"]?.value)
+        assertEquals("মোছাঃ হালিমা খাতুন", fields["mother_bn"]?.value)
+        assertEquals("05 Aug 1995", fields["dob"]?.value)
+        assertEquals("1995331024501", fields["nid_number"]?.value)
+        // English parent fields not on card must remain blank, never guessed
+        assertEquals("", fields["father_en"]?.value)
+        assertEquals("", fields["mother_en"]?.value)
+        assertTrue(fields["address"]?.value?.contains("শিমুলতলী") == true)
+    }
+
+    @Test
     fun birthCertificateParserExtracts14FieldsWithoutGuessingMissingData() {
         val sampleLines = listOf(
             OcrLine("নিবন্ধন নম্বর: ০০৪৫১২", 88f),
@@ -86,7 +116,6 @@ class ExtractorParserTest {
         assertEquals("মোঃ জসিম উদ্দিন", fields["father_name"]?.value)
         assertEquals("19750912345678901", fields["father_brn"]?.value)
         assertEquals("সালেহা বেগম", fields["mother_name"]?.value)
-        // Mother's BRN was absent in OCR input — must remain blank, never guessed
         assertEquals("", fields["mother_brn"]?.value)
         assertFalse(fields["mother_brn"]?.isLowConfidence == true)
         assertEquals("ঢাকা, বাংলাদেশ", fields["birthplace"]?.value)

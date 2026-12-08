@@ -4,11 +4,30 @@ object DocumentParser {
 
     private const val LOW_CONFIDENCE_THRESHOLD = 72f
 
+    private val ADDRESS_KEYWORDS = listOf(
+        "ঠিকানা", "গ্রাম", "রাস্তা", "মহল্লা", "ডাকঘর", "ডাক:", "উপজেলা", "থানা",
+        "জেলা", "বিভাগ", "বাসা", "হোল্ডিং", "ওয়ার্ড", "পৌরসভা", "সিটি কর্পোরেশন",
+        "Address", "Village", "Post", "Upazila", "Thana", "District", "Holding", "House", "Road",
+    )
+
+    private val NON_NAME_KEYWORDS = listOf(
+        "NID No", "ID NO", "PIN", "Date of Birth", "DOB", "Father", "Mother",
+        "Government", "People's Republic", "Bangladesh", "National ID", "Smart Card",
+        "Blood Group", "Signature", "Issue", "গণপ্রজাতন্ত্রী", "বাংলাদেশ", "সরকার",
+        "জাতীয় পরিচয়", "পরিচয়পত্র", "জন্ম তারিখ", "পিতা", "মাতা", "স্বামী", "রক্তের",
+        "স্বাক্ষর", "প্রদানকারী", "নিবন্ধন",
+    )
+
     private data class MatchedValue(
         val value: String,
         val rawValue: String,
         val confidence: Float?,
     )
+
+    fun emptyFields(documentType: DocumentType): List<ExtractedField> {
+        val emptyResult = OcrResult(rawText = "", meanConfidence = 0f, lines = emptyList())
+        return parse(documentType, emptyResult)
+    }
 
     fun parse(documentType: DocumentType, ocrResult: OcrResult): List<ExtractedField> {
         return when (documentType) {
@@ -21,46 +40,31 @@ object DocumentParser {
         val lines = cleanLines(ocrResult)
         val usedIndices = mutableSetOf<Int>()
 
-        val nameBn = findAfterLabel(
+        val nameBn = findNameBangla(lines, usedIndices, listOf("নাম", "নামঃ", "নাম:"))
+        val nameEn = findNameEnglish(lines, usedIndices, listOf("Name", "NAME"))
+
+        val fatherBn = findParentBangla(
             lines = lines,
-            labels = listOf("নাম", "নামঃ", "নাম:"),
             usedIndices = usedIndices,
-            preferBangla = true,
-            stopLabels = listOf("Name", "পিতা", "মাতা", "Father", "Mother"),
-        )
-        val nameEn = findAfterLabel(
-            lines = lines,
-            labels = listOf("Name", "NAME"),
-            usedIndices = usedIndices,
-            preferEnglish = true,
-            stopLabels = listOf("পিতা", "Father", "মাতা", "Mother", "Date of Birth"),
-        )
-        val fatherBn = findAfterLabel(
-            lines = lines,
             labels = listOf("পিতার নাম", "পিতা", "পিতাঃ", "পিতা:", "স্বামী", "স্বামীঃ"),
-            usedIndices = usedIndices,
-            preferBangla = true,
-            stopLabels = listOf("Father", "মাতা", "Mother", "Date of Birth"),
+            stopLabels = listOf("Father", "মাতা", "Mother", "Date of Birth", "জন্ম তারিখ"),
         )
-        val fatherEn = findAfterLabel(
+        val fatherEn = findParentEnglish(
             lines = lines,
+            usedIndices = usedIndices,
             labels = listOf("Father's Name", "Father Name", "Father"),
-            usedIndices = usedIndices,
-            preferEnglish = true,
-            stopLabels = listOf("মাতা", "Mother", "Date of Birth"),
+            stopLabels = listOf("মাতা", "Mother", "Date of Birth", "NID"),
         )
-        val motherBn = findAfterLabel(
+        val motherBn = findParentBangla(
             lines = lines,
+            usedIndices = usedIndices,
             labels = listOf("মাতার নাম", "মাতা", "মাতাঃ", "মাতা:"),
-            usedIndices = usedIndices,
-            preferBangla = true,
-            stopLabels = listOf("Mother", "Date of Birth", "জন্ম তারিখ", "NID"),
+            stopLabels = listOf("Mother", "Date of Birth", "জন্ম তারিখ", "NID", "ID NO"),
         )
-        val motherEn = findAfterLabel(
+        val motherEn = findParentEnglish(
             lines = lines,
-            labels = listOf("Mother's Name", "Mother Name", "Mother"),
             usedIndices = usedIndices,
-            preferEnglish = true,
+            labels = listOf("Mother's Name", "Mother Name", "Mother"),
             stopLabels = listOf("Date of Birth", "জন্ম তারিখ", "NID", "ID NO"),
         )
 
@@ -74,16 +78,16 @@ object DocumentParser {
         )
 
         return listOf(
-            buildField("name_bn", "Name (Bangla)", "নাম (বাংলা)", nameBn, FieldCategory.TEXT_BN),
-            buildField("name_en", "Name (English)", "নাম (ইংরেজি)", nameEn, FieldCategory.TEXT_EN),
-            buildField("father_bn", "Father's Name (Bangla)", "পিতার নাম (বাংলা)", fatherBn, FieldCategory.TEXT_BN),
-            buildField("father_en", "Father's Name (English)", "পিতার নাম (ইংরেজি)", fatherEn, FieldCategory.TEXT_EN),
-            buildField("mother_bn", "Mother's Name (Bangla)", "মাতার নাম (বাংলা)", motherBn, FieldCategory.TEXT_BN),
-            buildField("mother_en", "Mother's Name (English)", "মাতার নাম (ইংরেজি)", motherEn, FieldCategory.TEXT_EN),
-            buildNormalizedDateField("dob", "Date of Birth", "জন্ম তারিখ", dobMatched),
-            buildNormalizedNumberField("nid_number", "NID Number", "এনআইডি নম্বর", nidMatched),
-            buildField("blood_group", "Blood Group", "রক্তের গ্রুপ", bloodMatched, FieldCategory.MIXED),
-            buildField("address", "Address", "ঠিকানা", addressMatched, FieldCategory.TEXT_BN, isMultiline = true),
+            buildField("name_bn", "Name (Bangla)", "নাম (বাংলা)", nameBn, FieldCategory.TEXT_BN, FieldGroup.PERSONAL),
+            buildField("name_en", "Name (English)", "নাম (ইংরেজি)", nameEn, FieldCategory.TEXT_EN, FieldGroup.PERSONAL),
+            buildNormalizedDateField("dob", "Date of Birth", "জন্ম তারিখ", dobMatched, FieldGroup.PERSONAL),
+            buildField("blood_group", "Blood Group", "রক্তের গ্রুপ", bloodMatched, FieldCategory.MIXED, FieldGroup.PERSONAL),
+            buildField("father_bn", "Father's Name (Bangla)", "পিতার নাম (বাংলা)", fatherBn, FieldCategory.TEXT_BN, FieldGroup.PARENTS),
+            buildField("father_en", "Father's Name (English)", "পিতার নাম (ইংরেজি)", fatherEn, FieldCategory.TEXT_EN, FieldGroup.PARENTS),
+            buildField("mother_bn", "Mother's Name (Bangla)", "মাতার নাম (বাংলা)", motherBn, FieldCategory.TEXT_BN, FieldGroup.PARENTS),
+            buildField("mother_en", "Mother's Name (English)", "মাতার নাম (ইংরেজি)", motherEn, FieldCategory.TEXT_EN, FieldGroup.PARENTS),
+            buildNormalizedNumberField("nid_number", "NID Number", "এনআইডি নম্বর", nidMatched, FieldGroup.ID_BIRTH),
+            buildField("address", "Address", "ঠিকানা", addressMatched, FieldCategory.TEXT_BN, FieldGroup.ID_BIRTH, isMultiline = true),
         )
     }
 
@@ -112,20 +116,16 @@ object DocumentParser {
             stopLabels = listOf("জন্ম নিবন্ধন", "Birth Registration", "নাম", "Name", "তারিখ", "Date"),
         )
 
-        val nameBn = findAfterLabel(
+        val nameBn = findNameBangla(
             lines = lines,
-            labels = listOf("নিবন্ধিত ব্যক্তির নাম", "শিশুর নাম", "নাম", "নামঃ", "নাম:"),
             usedIndices = usedIndices,
-            preferBangla = true,
-            stopLabels = listOf("Name", "Date of Birth", "জন্ম তারিখ", "লিঙ্গ", "Gender", "Sex"),
+            labels = listOf("নিবন্ধিত ব্যক্তির নাম", "শিশুর নাম", "নাম", "নামঃ", "নাম:"),
         )
 
-        val nameEn = findAfterLabel(
+        val nameEn = findNameEnglish(
             lines = lines,
-            labels = listOf("Registered Person's Name", "Child's Name", "Name"),
             usedIndices = usedIndices,
-            preferEnglish = true,
-            stopLabels = listOf("Date of Birth", "Gender", "Sex", "Father", "পিতা"),
+            labels = listOf("Registered Person's Name", "Child's Name", "Name"),
         )
 
         val dobMatched = findDateOfBirth(lines, usedIndices)
@@ -148,8 +148,9 @@ object DocumentParser {
             lines = lines,
             labels = listOf("পিতার নাম", "পিতা", "Father's Name", "Father Name"),
             usedIndices = usedIndices,
+            rejectAddress = true,
             stopLabels = listOf("পিতার জন্ম", "Father's Birth", "মাতা", "Mother", "জাতীয়তা", "Nationality"),
-        )
+        )?.let { cleanMatchedText(it, isName = true) }
 
         val motherBrnMatched = findBirthRegNumber(
             lines = lines,
@@ -168,8 +169,9 @@ object DocumentParser {
             lines = lines,
             labels = listOf("মাতার নাম", "মাতা", "Mother's Name", "Mother Name"),
             usedIndices = usedIndices,
+            rejectAddress = true,
             stopLabels = listOf("মাতার জন্ম", "Mother's Birth", "জন্মস্থান", "Place of Birth", "স্থায়ী ঠিকানা"),
-        )
+        )?.let { cleanMatchedText(it, isName = true) }
 
         val birthplaceMatched = findAddress(
             lines = lines,
@@ -196,21 +198,197 @@ object DocumentParser {
         )
 
         return listOf(
-            buildNormalizedNumberField("reg_number", "Registration Number", "নিবন্ধন নম্বর", regNumMatched),
-            buildNormalizedNumberField("birth_reg_number", "Birth Registration Number (17 digits)", "জন্ম নিবন্ধন নম্বর", birthRegMatched),
-            buildField("name_bn", "Name (Bangla)", "নাম (বাংলা)", nameBn, FieldCategory.TEXT_BN),
-            buildField("name_en", "Name (English)", "নাম (ইংরেজি)", nameEn, FieldCategory.TEXT_EN),
-            buildNormalizedDateField("dob", "Date of Birth", "জন্ম তারিখ", dobMatched),
-            buildField("gender", "Gender", "লিঙ্গ", genderMatched, FieldCategory.MIXED),
-            buildField("father_name", "Father's Name", "পিতার নাম", fatherNameMatched, FieldCategory.MIXED),
-            buildNormalizedNumberField("father_brn", "Father's Birth Reg. No.", "পিতার জন্ম নিবন্ধন নম্বর", fatherBrnMatched),
-            buildField("mother_name", "Mother's Name", "মাতার নাম", motherNameMatched, FieldCategory.MIXED),
-            buildNormalizedNumberField("mother_brn", "Mother's Birth Reg. No.", "মাতার জন্ম নিবন্ধন নম্বর", motherBrnMatched),
-            buildField("birthplace", "Birthplace", "জন্মস্থান", birthplaceMatched, FieldCategory.MIXED, isMultiline = true),
-            buildField("permanent_address", "Permanent Address", "স্থায়ী ঠিকানা", permAddressMatched, FieldCategory.MIXED, isMultiline = true),
-            buildNormalizedDateField("reg_date", "Registration Date", "নিবন্ধনের তারিখ", regDateMatched),
-            buildField("issuing_office", "Issuing Office", "ইস্যুকারী অফিস", issuingOfficeMatched, FieldCategory.MIXED, isMultiline = true),
+            buildField("name_bn", "Name (Bangla)", "নাম (বাংলা)", nameBn, FieldCategory.TEXT_BN, FieldGroup.PERSONAL),
+            buildField("name_en", "Name (English)", "নাম (ইংরেজি)", nameEn, FieldCategory.TEXT_EN, FieldGroup.PERSONAL),
+            buildNormalizedDateField("dob", "Date of Birth", "জন্ম তারিখ", dobMatched, FieldGroup.PERSONAL),
+            buildField("gender", "Gender", "লিঙ্গ", genderMatched, FieldCategory.MIXED, FieldGroup.PERSONAL),
+            buildField("father_name", "Father's Name", "পিতার নাম", fatherNameMatched, FieldCategory.MIXED, FieldGroup.PARENTS),
+            buildNormalizedNumberField("father_brn", "Father's Birth Reg. No.", "পিতার জন্ম নিবন্ধন নম্বর", fatherBrnMatched, FieldGroup.PARENTS),
+            buildField("mother_name", "Mother's Name", "মাতার নাম", motherNameMatched, FieldCategory.MIXED, FieldGroup.PARENTS),
+            buildNormalizedNumberField("mother_brn", "Mother's Birth Reg. No.", "মাতার জন্ম নিবন্ধন নম্বর", motherBrnMatched, FieldGroup.PARENTS),
+            buildNormalizedNumberField("reg_number", "Registration Number", "নিবন্ধন নম্বর", regNumMatched, FieldGroup.ID_BIRTH),
+            buildNormalizedNumberField("birth_reg_number", "Birth Registration Number (17 digits)", "জন্ম নিবন্ধন নম্বর", birthRegMatched, FieldGroup.ID_BIRTH),
+            buildField("birthplace", "Birthplace", "জন্মস্থান", birthplaceMatched, FieldCategory.MIXED, FieldGroup.ID_BIRTH, isMultiline = true),
+            buildField("permanent_address", "Permanent Address", "স্থায়ী ঠিকানা", permAddressMatched, FieldCategory.MIXED, FieldGroup.ID_BIRTH, isMultiline = true),
+            buildNormalizedDateField("reg_date", "Registration Date", "নিবন্ধনের তারিখ", regDateMatched, FieldGroup.ID_BIRTH),
+            buildField("issuing_office", "Issuing Office", "ইস্যুকারী অফিস", issuingOfficeMatched, FieldCategory.MIXED, FieldGroup.ID_BIRTH, isMultiline = true),
         )
+    }
+
+    fun cleanNoiseText(raw: String, isMultiline: Boolean = false, preferBangla: Boolean = false, preferEnglish: Boolean = false): String {
+        var s = raw
+            .replace("\r", " ")
+            .replace("\n", if (isMultiline) ", " else " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+        if (s.isEmpty()) return ""
+
+        // Remove common OCR edge bracket/pipe/slash/underscore junk
+        s = s.replace(Regex("""^[\s|/_\\\[\](){}<>~`.,;:•·\-]+"""), "")
+        s = s.replace(Regex("""[\s|/_\\\[\](){}<>~`.,;:•·\-]+$"""), "")
+
+        if (preferBangla) {
+            // Strip stray 1-2 letter/digit prefixes like "as মোঃ..." or "১. মোঃ..." or "i) ..."
+            s = s.replace(Regex("""^[A-Za-z0-9০-৯]{1,2}[\s.):_-]+(?=[\u0980-\u09FF])"""), "")
+            // Strip trailing Bangla danda + 1-2 char fragment or trailing stray digits like " । চু" or " 4"
+            s = s.replace(Regex("""[\s।|/_\\\[\]]+[A-Za-z0-9\u0980-\u09FF]{1,2}$"""), "")
+            s = s.replace(Regex("""\s+[0-9০-৯]{1,2}$"""), "")
+            s = s.replace("।", "").trim()
+        } else if (preferEnglish) {
+            // Strip stray 1-2 lowercase junk tokens at start like "as MD KARIM" or "a. MD KARIM"
+            s = s.replace(Regex("""^[a-z]{1,2}[\s.):_-]+(?=[A-Z])"""), "")
+            // Strip non-English trailing stray tokens like " 4" or " a" or " |/"
+            s = s.replace(Regex("""[\s|/_\\\[\]]+(?:[0-9]{1,2}|[a-z]{1,2})$"""), "")
+            // Strip leading/trailing Bangla fragments accidentally attached to English names
+            s = s.replace(Regex("""^[\u0980-\u09FF\s]+(?=[A-Za-z])"""), "")
+            s = s.replace(Regex("""(?<=[A-Za-z.])[\s\u0980-\u09FF]+$"""), "")
+        } else {
+            s = s.replace(Regex("""^[a-z]{1,2}\s+(?=[\u0980-\u09FFA-Z])"""), "")
+            s = s.replace(Regex("""[\s|/_\\\[\]]+[0-9]{1,2}$"""), "")
+        }
+
+        // Final edge punctuation cleanup
+        s = s.replace(Regex("""^[\s|/_\\\[\](){}<>~`,;:•·\-]+"""), "")
+        s = s.replace(Regex("""[\s|/_\\\[\](){}<>~`,;:•·\-]+$"""), "")
+        return s.replace(Regex("\\s+"), " ").trim()
+    }
+
+    private fun findNameBangla(
+        lines: List<OcrLine>,
+        usedIndices: MutableSet<Int>,
+        labels: List<String>,
+    ): MatchedValue? {
+        val labeled = findAfterLabel(
+            lines = lines,
+            labels = labels,
+            usedIndices = usedIndices,
+            preferBangla = true,
+            rejectAddress = true,
+            stopLabels = listOf("Name", "পিতা", "মাতা", "Father", "Mother", "জন্ম"),
+        )
+        if (labeled != null) {
+            val cleaned = cleanNoiseText(labeled.value, preferBangla = true)
+            if (cleaned.length >= 2 && !isAddressLine(cleaned) && !isHeaderOrNonName(cleaned)) {
+                return labeled.copy(value = cleaned)
+            }
+        }
+
+        // Fallback: clean Bangla name line before Father/Name (avoiding address and header lines)
+        for (i in lines.indices) {
+            if (i in usedIndices) continue
+            val text = lines[i].text
+            if (isAddressLine(text) || isHeaderOrNonName(text)) continue
+            if (!DigitNormalizer.containsBanglaScript(text)) continue
+            if (text.any { it.isDigit() || it in '০'..'৯' }) continue
+            val cleaned = cleanNoiseText(text, preferBangla = true)
+            if (cleaned.length >= 3 && DigitNormalizer.containsBanglaScript(cleaned)) {
+                usedIndices.add(i)
+                return MatchedValue(cleaned, text, lines[i].confidence)
+            }
+        }
+        return null
+    }
+
+    private fun findNameEnglish(
+        lines: List<OcrLine>,
+        usedIndices: MutableSet<Int>,
+        labels: List<String>,
+    ): MatchedValue? {
+        val labeled = findAfterLabel(
+            lines = lines,
+            labels = labels,
+            usedIndices = usedIndices,
+            preferEnglish = true,
+            rejectAddress = true,
+            stopLabels = listOf("পিতা", "Father", "মাতা", "Mother", "Date of Birth", "NID"),
+        )
+        if (labeled != null) {
+            val cleaned = cleanNoiseText(labeled.value, preferEnglish = true)
+            if (isValidEnglishName(cleaned)) {
+                return labeled.copy(value = cleaned)
+            }
+        }
+
+        // Fallback: uppercase/title-case English name line avoiding NID/PIN/DOB/Father/Mother/Govt headers
+        val englishNameRegex = Regex("""^[A-Z][A-Za-z.\s'-]{2,}$""")
+        for (i in lines.indices) {
+            if (i in usedIndices) continue
+            val text = lines[i].text
+            if (isAddressLine(text) || isHeaderOrNonName(text)) continue
+            val cleaned = cleanNoiseText(text, preferEnglish = true)
+            if (isValidEnglishName(cleaned) && englishNameRegex.matches(cleaned)) {
+                usedIndices.add(i)
+                return MatchedValue(cleaned, text, lines[i].confidence)
+            }
+        }
+        return null
+    }
+
+    private fun findParentBangla(
+        lines: List<OcrLine>,
+        usedIndices: MutableSet<Int>,
+        labels: List<String>,
+        stopLabels: List<String>,
+    ): MatchedValue? {
+        val matched = findAfterLabel(
+            lines = lines,
+            labels = labels,
+            usedIndices = usedIndices,
+            preferBangla = true,
+            rejectAddress = true,
+            stopLabels = stopLabels,
+        ) ?: return null
+        val cleaned = cleanNoiseText(matched.value, preferBangla = true)
+        if (cleaned.length < 2 || isAddressLine(cleaned) || isHeaderOrNonName(cleaned)) return null
+        return matched.copy(value = cleaned)
+    }
+
+    private fun findParentEnglish(
+        lines: List<OcrLine>,
+        usedIndices: MutableSet<Int>,
+        labels: List<String>,
+        stopLabels: List<String>,
+    ): MatchedValue? {
+        val matched = findAfterLabel(
+            lines = lines,
+            labels = labels,
+            usedIndices = usedIndices,
+            preferEnglish = true,
+            rejectAddress = true,
+            stopLabels = stopLabels,
+        ) ?: return null
+        val cleaned = cleanNoiseText(matched.value, preferEnglish = true)
+        if (!isValidEnglishName(cleaned)) return null
+        return matched.copy(value = cleaned)
+    }
+
+    private fun isValidEnglishName(text: String): Boolean {
+        if (text.length < 3) return false
+        if (!DigitNormalizer.containsEnglishLetters(text)) return false
+        if (text.any { it.isDigit() }) return false
+        if (isAddressLine(text) || isHeaderOrNonName(text)) return false
+        val letterCount = text.count { it in 'A'..'Z' || it in 'a'..'z' }
+        return letterCount >= 3
+    }
+
+    private fun isAddressLine(text: String): Boolean {
+        val normalized = text.replace("ঃ", ":")
+        return ADDRESS_KEYWORDS.any { normalized.contains(it, ignoreCase = true) }
+    }
+
+    private fun isHeaderOrNonName(text: String): Boolean {
+        val normalized = text.replace("ঃ", ":")
+        return NON_NAME_KEYWORDS.any { normalized.contains(it, ignoreCase = true) }
+    }
+
+    private fun cleanMatchedText(matched: MatchedValue, isName: Boolean = false): MatchedValue {
+        val cleaned = cleanNoiseText(
+            matched.value,
+            preferBangla = isName && DigitNormalizer.containsBanglaScript(matched.value) && !DigitNormalizer.containsEnglishLetters(matched.value),
+            preferEnglish = isName && DigitNormalizer.containsEnglishLetters(matched.value) && !DigitNormalizer.containsBanglaScript(matched.value),
+        )
+        return matched.copy(value = cleaned)
     }
 
     private fun cleanLines(ocrResult: OcrResult): List<OcrLine> {
@@ -233,6 +411,7 @@ object DocumentParser {
         preferBangla: Boolean = false,
         preferEnglish: Boolean = false,
         allowDigitExtraction: Boolean = false,
+        rejectAddress: Boolean = false,
         stopLabels: List<String> = emptyList(),
     ): MatchedValue? {
         for (i in lines.indices) {
@@ -243,7 +422,7 @@ object DocumentParser {
             } ?: continue
 
             val remainder = stripLabelPrefix(lineText, matchedLabel)
-            if (remainder.isNotBlank() && !startsWithAnyLabel(remainder, stopLabels)) {
+            if (remainder.isNotBlank() && !startsWithAnyLabel(remainder, stopLabels) && !(rejectAddress && isAddressLine(remainder))) {
                 val validScript = checkScriptPreference(remainder, preferBangla, preferEnglish)
                 if (validScript || allowDigitExtraction) {
                     usedIndices.add(i)
@@ -255,10 +434,9 @@ object DocumentParser {
                 }
             }
 
-            // Look ahead 1 line if value is on the next line
             if (i + 1 < lines.size && (i + 1) !in usedIndices) {
                 val nextLine = lines[i + 1].text.trim()
-                if (nextLine.isNotBlank() && !startsWithAnyLabel(nextLine, stopLabels + labels)) {
+                if (nextLine.isNotBlank() && !startsWithAnyLabel(nextLine, stopLabels + labels) && !(rejectAddress && isAddressLine(nextLine))) {
                     val validScript = checkScriptPreference(nextLine, preferBangla, preferEnglish)
                     if (validScript || allowDigitExtraction) {
                         usedIndices.add(i)
@@ -282,20 +460,50 @@ object DocumentParser {
             labels = listOf("জন্ম তারিখ", "Date of Birth", "DOB", "Birth Date"),
             usedIndices = usedIndices,
         )
-        if (labeled != null) return labeled
+        if (labeled != null) {
+            val extracted = extractBestDateMatch(labeled.rawValue) ?: labeled.rawValue
+            return labeled.copy(value = extracted, rawValue = labeled.rawValue)
+        }
 
-        // Fallback: look for date pattern in any unused line
-        val dateRegex = Regex(
-            """([0-9০-৯]{1,2}\s*[-/. ]\s*(?:[0-9০-৯]{1,2}|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|June|July|August|September|October|November|December|জানুয়ারি|জানুয়ারি|ফেব্রুয়ারি|ফেব্রুয়ারি|মার্চ|এপ্রিল|মে|জুন|জুলাই|আগস্ট|আগষ্ট|সেপ্টেম্বর|অক্টোবর|নভেম্বর|ডিসেম্বর)\s*[-/. ]\s*[0-9০-৯]{4})""",
-            RegexOption.IGNORE_CASE,
-        )
         for (i in lines.indices) {
             if (i in usedIndices) continue
-            val match = dateRegex.find(lines[i].text)
+            val match = extractBestDateMatch(lines[i].text)
             if (match != null) {
                 usedIndices.add(i)
-                val raw = match.value.trim()
-                return MatchedValue(raw, raw, lines[i].confidence)
+                return MatchedValue(match, match, lines[i].confidence)
+            }
+        }
+        return null
+    }
+
+    private fun extractBestDateMatch(text: String): String? {
+        val normalized = DigitNormalizer.convertBanglaDigitsToEnglish(text)
+            .replace(Regex("""(?<=\d)[Oo](?=\d)|(?<=\b)[Oo](?=\d)"""), "0")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+
+        val monthWordDate = Regex(
+            """\b0?\s*([0-3]?\d)\s*[-/. ]*\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|June|July|August|September|October|November|December|জানুয়ারি|জানুয়ারি|জানুয়ারী|জানুয়ারী|ফেব্রুয়ারি|ফেব্রুয়ারি|মার্চ|এপ্রিল|মে|জুন|জুলাই|আগস্ট|আগষ্ট|সেপ্টেম্বর|অক্টোবর|নভেম্বর|ডিসেম্বর)\s*[-/. ,]*\s*((?:19|20)\d{2})\b""",
+            RegexOption.IGNORE_CASE,
+        )
+        val mWord = monthWordDate.find(normalized)
+        if (mWord != null) {
+            val dayRaw = mWord.groupValues[1].toIntOrNull() ?: 0
+            if (dayRaw in 1..31) {
+                val dayPadded = dayRaw.toString().padStart(2, '0')
+                val month = DigitNormalizer.normalizeDateField(mWord.groupValues[2])
+                val year = mWord.groupValues[3]
+                return "$dayPadded $month $year"
+            }
+        }
+
+        val numericDate = Regex("""\b(?:0\s+)?([0-3]?\d)\s*[-/.]\s*([01]?\d)\s*[-/.]\s*((?:19|20)\d{2})\b""")
+        val mNum = numericDate.find(normalized)
+        if (mNum != null) {
+            val dayRaw = mNum.groupValues[1].toIntOrNull() ?: 0
+            val monRaw = mNum.groupValues[2].toIntOrNull() ?: 0
+            if (dayRaw in 1..31 && monRaw in 1..12) {
+                return "${dayRaw.toString().padStart(2, '0')}/${monRaw.toString().padStart(2, '0')}/${mNum.groupValues[3]}"
             }
         }
         return null
@@ -335,14 +543,14 @@ object DocumentParser {
             if (matched != null) {
                 val after = stripLabelPrefix(text, matched)
                 val digits = DigitNormalizer.extractDigitsOnly(after)
-                if (digits.length in 10..17) {
+                if (digits.length in listOf(10, 13, 17)) {
                     usedIndices.add(i)
                     return MatchedValue(digits, after, lines[i].confidence)
                 }
                 if (i + 1 < lines.size) {
                     val next = lines[i + 1].text
                     val nextDigits = DigitNormalizer.extractDigitsOnly(next)
-                    if (nextDigits.length in 10..17) {
+                    if (nextDigits.length in listOf(10, 13, 17)) {
                         usedIndices.add(i)
                         usedIndices.add(i + 1)
                         return MatchedValue(nextDigits, next, (lines[i].confidence + lines[i + 1].confidence) / 2f)
@@ -350,7 +558,6 @@ object DocumentParser {
                 }
             }
         }
-        // Fallback: standalone 10, 13, or 17 digit number (excluding DOB lines)
         val nidRegex = Regex("""[0-9০-৯][0-9০-৯\s-]{8,22}[0-9০-৯]""")
         for (i in lines.indices) {
             if (i in usedIndices) continue
@@ -446,7 +653,7 @@ object DocumentParser {
             val text = lines[i].text
             val label = labels.firstOrNull { containsLabel(text, it) }
             if (label != null) {
-                val after = stripLabelPrefix(text, label)
+                val after = cleanNoiseText(stripLabelPrefix(text, label))
                 if (after.isNotBlank()) {
                     usedIndices.add(i)
                     return MatchedValue(after, after, lines[i].confidence)
@@ -481,14 +688,14 @@ object DocumentParser {
             val label = labels.firstOrNull { containsLabel(text, it) } ?: continue
             val collected = mutableListOf<String>()
             val confidences = mutableListOf<Float>()
-            val firstPart = stripLabelPrefix(text, label)
+            val firstPart = cleanNoiseText(stripLabelPrefix(text, label), isMultiline = true)
             if (firstPart.isNotBlank()) {
                 collected.add(firstPart)
                 confidences.add(lines[i].confidence)
             }
             var j = i + 1
             while (j < lines.size && collected.size < 3) {
-                val next = lines[j].text.trim()
+                val next = cleanNoiseText(lines[j].text, isMultiline = true)
                 if (next.isBlank() || startsWithAnyLabel(next, stopLabels)) break
                 collected.add(next)
                 confidences.add(lines[j].confidence)
@@ -536,6 +743,7 @@ object DocumentParser {
         labelBn: String,
         matched: MatchedValue?,
         category: FieldCategory,
+        group: FieldGroup,
         isMultiline: Boolean = false,
     ): ExtractedField {
         val value = matched?.value?.trim().orEmpty()
@@ -549,6 +757,7 @@ object DocumentParser {
             confidence = conf,
             isLowConfidence = value.isNotEmpty() && conf != null && conf < LOW_CONFIDENCE_THRESHOLD,
             category = category,
+            group = group,
             isMultiline = isMultiline,
         )
     }
@@ -558,6 +767,7 @@ object DocumentParser {
         labelEn: String,
         labelBn: String,
         matched: MatchedValue?,
+        group: FieldGroup,
     ): ExtractedField {
         val raw = matched?.rawValue?.trim().orEmpty()
         val normalized = if (raw.isNotEmpty()) DigitNormalizer.normalizeNumberField(raw) else ""
@@ -571,6 +781,7 @@ object DocumentParser {
             confidence = conf,
             isLowConfidence = normalized.isNotEmpty() && conf != null && conf < LOW_CONFIDENCE_THRESHOLD,
             category = FieldCategory.NUMBER,
+            group = group,
         )
     }
 
@@ -579,9 +790,12 @@ object DocumentParser {
         labelEn: String,
         labelBn: String,
         matched: MatchedValue?,
+        group: FieldGroup,
     ): ExtractedField {
         val raw = matched?.rawValue?.trim().orEmpty()
-        val normalized = if (raw.isNotEmpty()) DigitNormalizer.normalizeDateField(raw) else ""
+        val normalized = if (matched != null) {
+            extractBestDateMatch(matched.value) ?: DigitNormalizer.normalizeDateField(raw)
+        } else ""
         val conf = matched?.confidence
         return ExtractedField(
             key = key,
@@ -592,6 +806,7 @@ object DocumentParser {
             confidence = conf,
             isLowConfidence = normalized.isNotEmpty() && conf != null && conf < LOW_CONFIDENCE_THRESHOLD,
             category = FieldCategory.NUMBER,
+            group = group,
         )
     }
 }

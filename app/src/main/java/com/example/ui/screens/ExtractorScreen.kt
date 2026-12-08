@@ -78,7 +78,7 @@ fun ExtractorScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)),
     ) {
         val isTabletTwoPane = maxWidth >= 840.dp
 

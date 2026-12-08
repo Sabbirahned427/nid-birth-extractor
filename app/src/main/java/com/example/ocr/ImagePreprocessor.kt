@@ -8,9 +8,9 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.media.ExifInterface
 import android.net.Uri
 import android.util.Base64
-import android.media.ExifInterface
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.min
@@ -19,7 +19,7 @@ import kotlin.math.roundToInt
 object ImagePreprocessor {
 
     private const val MAX_DECODE_DIMENSION = 2200
-    private const val MIN_OCR_WIDTH = 1500
+    private const val MIN_OCR_WIDTH = 1600
 
     fun decodeUriWithExif(context: Context, uri: Uri): Bitmap? {
         val resolver = context.contentResolver
@@ -114,7 +114,7 @@ object ImagePreprocessor {
             cropped
         }
 
-        // 4. Brightness, contrast, and optional OCR grayscale enhancement
+        // 4. Brightness, contrast, and optional grayscale OCR contrast stretch
         val output = Bitmap.createBitmap(targetBitmap.width, targetBitmap.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(output)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -142,7 +142,42 @@ object ImagePreprocessor {
         if (targetBitmap !== source) {
             targetBitmap.recycle()
         }
+
+        if (forOcrExecution && adj.enhanceForOcr) {
+            applyAdaptiveHistogramStretch(output)
+        }
         return output
+    }
+
+    private fun applyAdaptiveHistogramStretch(bitmap: Bitmap) {
+        val w = bitmap.width
+        val h = bitmap.height
+        if (w <= 0 || h <= 0) return
+        val pixels = IntArray(w * h)
+        bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+
+        var minLum = 255
+        var maxLum = 0
+        // Sample every 2nd pixel for fast min/max luminance estimation
+        var i = 0
+        while (i < pixels.size) {
+            val lum = pixels[i] and 0xFF
+            if (lum < minLum) minLum = lum
+            if (lum > maxLum) maxLum = lum
+            i += 2
+        }
+
+        val range = maxLum - minLum
+        if (range in 35..235) {
+            val scale = 255f / range.toFloat()
+            for (idx in pixels.indices) {
+                val p = pixels[idx]
+                val lum = p and 0xFF
+                val stretched = ((lum - minLum) * scale).roundToInt().coerceIn(0, 255)
+                pixels[idx] = (0xFF shl 24) or (stretched shl 16) or (stretched shl 8) or stretched
+            }
+            bitmap.setPixels(pixels, 0, w, 0, 0, w, h)
+        }
     }
 
     fun bitmapToBase64DataUrl(bitmap: Bitmap): String {

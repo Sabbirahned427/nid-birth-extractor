@@ -12,16 +12,16 @@
       --navy-soft: #e6eff8;
       --green: #0e7c5b;
       --green-soft: #e1f5ee;
-      --bg: #ffffff;
-      --surface: #f7f9fc;
-      --border: #d0d9e4;
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --surface: #f1f5f9;
+      --border: #e2e8f0;
       --text: #0f172a;
-      --muted: #475569;
+      --muted: #64748b;
       --amber: #b45309;
       --amber-bg: #fef3c7;
       --red: #b91c1c;
       --red-bg: #fee2e2;
-      --radius: 14px;
     }
     * { box-sizing: border-box; }
     body {
@@ -30,13 +30,14 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
     header {
       position: sticky;
       top: 0;
       z-index: 20;
       background: rgba(255,255,255,0.96);
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
       padding: 12px 16px;
     }
@@ -51,20 +52,21 @@
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand-icon {
-      width: 40px; height: 40px; border-radius: 10px;
+      width: 40px; height: 40px; border-radius: 12px;
       background: linear-gradient(135deg, var(--navy), var(--green));
       color: #fff; display: grid; place-items: center; flex-shrink: 0;
     }
-    .brand h1 { margin: 0; font-size: 1.05rem; color: var(--navy); }
+    .brand h1 { margin: 0; font-size: 1.05rem; color: var(--navy); letter-spacing: -0.01em; }
     .brand small { display: block; color: var(--green); font-weight: 600; font-size: 0.75rem; }
     .header-actions { display: flex; align-items: center; gap: 8px; }
     .container { max-width: 1180px; margin: 0 auto; padding: 16px; }
     .hero {
       background: linear-gradient(135deg, var(--navy-dark), var(--navy), var(--green));
       color: #fff;
-      border-radius: 20px;
+      border-radius: 22px;
       padding: 24px;
       margin-bottom: 20px;
+      box-shadow: 0 12px 30px rgba(15,61,110,0.12);
     }
     .hero .pill {
       display: inline-block;
@@ -74,7 +76,7 @@
       font-size: 0.72rem;
       font-weight: 700;
       letter-spacing: 0.04em;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
     .hero h2 { margin: 0 0 8px; font-size: 1.5rem; }
     .hero p { margin: 0; opacity: 0.92; font-size: 0.95rem; }
@@ -85,9 +87,9 @@
       margin-bottom: 18px;
     }
     .doc-card {
-      background: #fff;
-      border: 2px solid var(--border);
-      border-radius: 18px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
       padding: 22px;
       cursor: pointer;
       transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
@@ -95,45 +97,49 @@
       flex-direction: column;
       gap: 12px;
       text-align: left;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.03);
     }
     .doc-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(15,61,110,0.08); }
-    .doc-card.nid { border-color: rgba(15,61,110,0.3); }
     .doc-card.nid:hover { border-color: var(--navy); }
-    .doc-card.birth { border-color: rgba(14,124,91,0.3); }
     .doc-card.birth:hover { border-color: var(--green); }
-    .doc-icon-row { display: flex; justify-content: space-between; align-items: center; }
+    .doc-icon-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .doc-icon {
-      width: 54px; height: 54px; border-radius: 14px;
+      width: 52px; height: 52px; border-radius: 14px;
       display: grid; place-items: center;
     }
     .nid .doc-icon { background: var(--navy-soft); color: var(--navy); }
     .birth .doc-icon { background: var(--green-soft); color: var(--green); }
-    .badge {
-      padding: 5px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
-    }
+    .badge { padding: 5px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
     .nid .badge { background: var(--navy-soft); color: var(--navy); }
     .birth .badge { background: var(--green-soft); color: var(--green); }
-    .doc-card h3 { margin: 0; font-size: 1.2rem; }
+    .doc-card h3 { margin: 0; font-size: 1.18rem; }
     .nid h3 { color: var(--navy); }
     .birth h3 { color: var(--green); }
     .doc-card .bn-sub { font-weight: 600; color: var(--text); font-size: 1rem; }
     .doc-card p { margin: 0; color: var(--muted); font-size: 0.9rem; }
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      min-height: 44px; padding: 10px 16px; border-radius: 10px;
-      border: 1px solid transparent; font-weight: 600; font-size: 0.9rem;
-      cursor: pointer; transition: opacity 0.15s, background 0.15s;
-      text-decoration: none;
+      min-height: 46px; padding: 10px 16px; border-radius: 12px;
+      border: 1px solid transparent; font-weight: 600; font-size: 0.92rem;
+      cursor: pointer; transition: opacity 0.15s, background 0.15s, transform 0.1s;
     }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: var(--navy); color: #fff; }
     .btn-green { background: var(--green); color: #fff; }
     .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
     .btn-outline.active { background: var(--navy-soft); border-color: var(--navy); color: var(--navy); }
-    .btn-danger { background: #fff; border-color: #fca5a5; color: var(--red); }
-    .btn-sm { min-height: 38px; padding: 6px 12px; font-size: 0.82rem; }
+    .btn-danger { background: #fff; border-color: #fecaca; color: var(--red); }
+    .btn-sm { min-height: 40px; padding: 6px 12px; font-size: 0.84rem; border-radius: 10px; }
+    .btn-copy-inline {
+      min-height: 38px; padding: 6px 14px; font-size: 0.82rem; border-radius: 10px;
+      background: rgba(14, 124, 91, 0.1); color: var(--green); border: none; font-weight: 700;
+    }
+    .btn-copy-inline.copied {
+      background: var(--green); color: #fff;
+    }
     .banner {
-      border-radius: 12px; padding: 12px 14px; font-size: 0.86rem;
+      border-radius: 14px; padding: 12px 16px; font-size: 0.86rem;
       display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px;
     }
     .banner-privacy { background: var(--green-soft); color: #064834; }
@@ -144,24 +150,34 @@
       grid-template-columns: 1fr;
       gap: 16px;
     }
-    @media (min-width: 900px) {
-      .workspace-grid { grid-template-columns: 46% 1fr; align-items: start; }
+    @media (min-width: 920px) {
+      .workspace-grid { grid-template-columns: 44% 1fr; align-items: start; }
     }
+    .stack-col { display: flex; flex-direction: column; gap: 16px; }
     .panel {
-      background: #fff;
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px;
+      border-radius: 20px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
       gap: 14px;
+      box-shadow: 0 2px 10px rgba(15,23,42,0.03);
     }
-    .panel h3 { margin: 0; color: var(--navy); font-size: 1.05rem; }
+    .panel-title {
+      display: flex; align-items: center; gap: 10px; margin: 0;
+      color: var(--navy); font-size: 1.05rem; font-weight: 700;
+    }
+    .group-badge-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--navy-soft); color: var(--navy);
+      display: grid; place-items: center; flex-shrink: 0;
+    }
     .drop-zone {
       border: 2px dashed var(--border);
-      border-radius: 14px;
-      background: var(--surface);
-      padding: 20px;
+      border-radius: 16px;
+      background: var(--bg);
+      padding: 20px 14px;
       text-align: center;
       transition: border-color 0.15s, background 0.15s;
     }
@@ -169,96 +185,106 @@
     .preview-wrap {
       position: relative;
       background: #0f172a;
-      border-radius: 12px;
+      border-radius: 14px;
       overflow: hidden;
-      min-height: 200px;
-      max-height: 380px;
+      min-height: 210px;
+      max-height: 360px;
       display: flex;
       align-items: center;
       justify-content: center;
       touch-action: none;
     }
-    .preview-wrap canvas { max-width: 100%; max-height: 360px; transform-origin: center center; }
+    .preview-wrap canvas { max-width: 100%; max-height: 350px; transform-origin: center center; }
     .crop-box {
       position: absolute;
       border: 2px solid #10b981;
-      box-shadow: 0 0 0 9999px rgba(0,0,0,0.45);
+      box-shadow: 0 0 0 9999px rgba(0,0,0,0.48);
       cursor: move;
       display: none;
     }
     .crop-handle {
-      width: 16px; height: 16px; border-radius: 50%;
+      width: 18px; height: 18px; border-radius: 50%;
       background: #fff; border: 3px solid #10b981;
       position: absolute;
     }
-    .crop-handle.br { right: -8px; bottom: -8px; cursor: nwse-resize; }
-    .crop-handle.tl { left: -8px; top: -8px; cursor: nwse-resize; }
+    .crop-handle.br { right: -9px; bottom: -9px; cursor: nwse-resize; }
+    .crop-handle.tl { left: -9px; top: -9px; cursor: nwse-resize; }
     .controls-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .primary-action-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .primary-action-row .btn-primary, .primary-action-row .btn-green { flex: 1; min-width: 180px; }
     .slider-box {
-      background: var(--surface);
-      border-radius: 12px;
-      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
     .slider-item label {
-      display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 600;
+      display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 600;
     }
     .slider-item input[type="range"] { width: 100%; accent-color: var(--navy); }
-    .progress-wrap { display: none; flex-direction: column; gap: 6px; }
+    .progress-wrap {
+      display: none; flex-direction: column; gap: 8px;
+      background: var(--green-soft); padding: 12px 14px; border-radius: 12px;
+    }
     .progress-bar-bg {
-      height: 10px; background: var(--surface); border-radius: 999px; overflow: hidden;
-      border: 1px solid var(--border);
+      height: 8px; background: rgba(255,255,255,0.8); border-radius: 999px; overflow: hidden;
     }
     .progress-bar-fill {
       height: 100%; width: 0%; background: var(--green); transition: width 0.2s;
     }
     .field-card {
-      background: var(--surface);
+      background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
+      border-radius: 14px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
-    .field-card.low-conf { border-color: var(--amber); }
+    .field-card.low-conf { border-color: #f59e0b; background: #fffbeb; }
     .field-header {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
     }
-    .field-label { font-size: 0.85rem; font-weight: 700; color: var(--navy); }
+    .field-meta { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+    .field-label { font-size: 0.9rem; font-weight: 700; color: var(--text); }
+    .na-hint { font-size: 0.76rem; color: var(--muted); }
     .low-conf-badge {
+      display: inline-block; width: fit-content;
       background: var(--amber-bg); color: var(--amber);
-      font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.73rem; font-weight: 700; padding: 2px 9px; border-radius: 999px;
     }
-    .field-input-row { display: flex; gap: 8px; align-items: stretch; }
-    .field-input-row input, .field-input-row textarea {
-      flex: 1; min-width: 0;
-      padding: 10px 12px;
+    .field-input {
+      width: 100%;
+      padding: 12px 14px;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      font-size: 0.95rem;
+      border-radius: 12px;
+      font-size: 1rem;
       font-family: inherit;
+      color: var(--text);
       background: #fff;
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
-    .field-input-row input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    .orig-ocr-note { font-size: 0.76rem; color: var(--muted); }
+    .field-input:focus {
+      outline: none;
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(15,61,110,0.12);
+    }
+    .field-input::placeholder { color: #94a3b8; }
+    .field-input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.02em; }
+    .orig-ocr-note { font-size: 0.78rem; color: var(--muted); }
     .toast {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
+      position: fixed; bottom: 24px; left: 50%;
       transform: translateX(-50%) translateY(20px);
-      background: #0f172a;
-      color: #fff;
-      padding: 10px 18px;
-      border-radius: 999px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
+      background: #0f172a; color: #fff;
+      padding: 10px 20px; border-radius: 999px;
+      font-size: 0.9rem; font-weight: 600;
+      opacity: 0; pointer-events: none;
       transition: opacity 0.2s, transform 0.2s;
       z-index: 100;
+      box-shadow: 0 8px 20px rgba(15,23,42,0.22);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .modal-backdrop {
@@ -267,18 +293,19 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      background: #fff; border-radius: 16px; max-width: 640px; width: 100%;
+      background: #fff; border-radius: 18px; max-width: 640px; width: 100%;
       padding: 18px; display: flex; flex-direction: column; gap: 12px; max-height: 85vh;
     }
     .modal pre {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px; overflow: auto; max-height: 360px; margin: 0; white-space: pre-wrap; font-size: 0.84rem;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; overflow: auto; max-height: 360px; margin: 0; white-space: pre-wrap; font-size: 0.85rem;
     }
     .hidden { display: none !important; }
     @media print {
       header, .no-print { display: none !important; }
+      body { background: #fff; }
       .workspace-grid { grid-template-columns: 1fr !important; }
-      .panel { border: none; padding: 0; }
+      .panel { border: none; box-shadow: none; padding: 0; }
     }
   </style>
 </head>
@@ -310,7 +337,7 @@
       <div class="hero">
         <span class="pill">BANGLADESH DOCUMENT OCR ASSISTANT</span>
         <h2>NID &amp; Birth Certificate Data Extractor</h2>
-        <p>Extract fields locally in your browser with Bengali &amp; English OCR, automatic বাংলা → English numeral conversion, image cropping/enhancement, and one-tap copy.</p>
+        <p>Extract clean structured fields locally in your browser with Bengali &amp; English OCR, automatic বাংলা → English digit conversion, image crop/contrast enhancement, and one-tap copy.</p>
       </div>
 
       <div class="dashboard-grid">
@@ -356,12 +383,12 @@
       <div id="errorBanner" class="banner banner-error hidden"></div>
 
       <div class="workspace-grid">
-        <!-- LEFT: IMAGE UPLOAD & PREPROCESSING -->
+        <!-- LEFT: DOCUMENT PREVIEW & CONTROLS -->
         <div class="panel no-print">
-          <h3 id="workspaceDocTitle">1. Upload &amp; Prepare Image</h3>
+          <h3 class="panel-title" id="workspaceDocTitle">Document Preview &amp; Controls</h3>
 
           <div class="drop-zone" id="dropZone">
-            <p style="margin:0 0 10px;font-weight:600;">Drag &amp; drop JPG, JPEG, PNG or WEBP here</p>
+            <p style="margin:0 0 10px;font-weight:600;font-size:0.92rem;">Drag &amp; drop JPG, JPEG, PNG or WEBP here</p>
             <div class="controls-row" style="justify-content:center;">
               <label class="btn btn-primary" for="fileInput">Choose Image</label>
               <input id="fileInput" type="file" accept="image/jpeg,image/jpg,image/png,image/webp" class="hidden" />
@@ -391,8 +418,8 @@
             </div>
 
             <div class="slider-box">
-              <label style="display:flex;align-items:center;justify-content:space-between;font-size:0.86rem;font-weight:700;">
-                <span>Auto-Enhance for Low-Res OCR (Grayscale + Upscale)</span>
+              <label style="display:flex;align-items:center;justify-content:space-between;font-size:0.86rem;font-weight:700;gap:10px;">
+                <span>Auto-Enhance for OCR (Grayscale + Contrast Stretch + Upscale)</span>
                 <input id="enhanceToggle" type="checkbox" checked />
               </label>
               <div class="slider-item">
@@ -400,14 +427,14 @@
                 <input id="brightnessSlider" type="range" min="-80" max="80" value="0" />
               </div>
               <div class="slider-item">
-                <label><span>Contrast</span><span id="contrastVal">115%</span></label>
-                <input id="contrastSlider" type="range" min="60" max="220" value="115" />
+                <label><span>Contrast</span><span id="contrastVal">120%</span></label>
+                <input id="contrastSlider" type="range" min="60" max="220" value="120" />
               </div>
             </div>
           </div>
 
           <div>
-            <div style="font-size:0.85rem;font-weight:700;margin-bottom:6px;">OCR Language Mode</div>
+            <div style="font-size:0.86rem;font-weight:700;margin-bottom:6px;">OCR Language Mode</div>
             <div class="controls-row" id="ocrLangButtons">
               <button class="btn btn-outline btn-sm active" data-lang="ben+eng" type="button">Bangla + English</button>
               <button class="btn btn-outline btn-sm" data-lang="ben" type="button">Bangla</button>
@@ -419,34 +446,39 @@
 
           <div class="progress-wrap" id="progressWrap">
             <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
-            <div style="display:flex;justify-content:space-between;font-size:0.82rem;color:var(--muted);">
+            <div style="display:flex;justify-content:space-between;font-size:0.84rem;color:#064834;font-weight:600;">
               <span id="progressText">Preparing...</span>
               <span id="progressPct">0%</span>
             </div>
           </div>
         </div>
 
-        <!-- RIGHT: EXTRACTED FIELDS & COPY TOOLS -->
-        <div class="panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <div>
-              <h3>2. Extracted Fields (Editable)</h3>
-              <small id="ocrConfLabel" style="color:var(--muted);">Run OCR to populate fields. You can edit any field manually.</small>
+        <!-- RIGHT: ACTIONS + LOGICALLY GROUPED EXTRACTED FIELDS -->
+        <div class="stack-col">
+          <div class="panel no-print">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div>
+                <h3 class="panel-title">Extracted Information</h3>
+                <small id="ocrConfLabel" style="color:var(--muted);">Upload &amp; run OCR, or fill fields manually.</small>
+              </div>
+              <button id="viewRawBtn" class="btn btn-outline btn-sm hidden" type="button">Raw OCR</button>
             </div>
-            <button id="viewRawBtn" class="btn btn-outline btn-sm no-print hidden" type="button">Original OCR Output</button>
+
+            <div class="primary-action-row">
+              <button id="copyAllBtn" class="btn btn-primary" type="button">Copy All (Formatted)</button>
+              <button id="clearAllBtn" class="btn btn-danger" type="button">Reset</button>
+            </div>
+
+            <div class="controls-row">
+              <button id="copyNumbersBtn" class="btn btn-outline btn-sm" type="button">Copy Numbers</button>
+              <button id="copyEnBtn" class="btn btn-outline btn-sm" type="button">Copy English</button>
+              <button id="copyBnBtn" class="btn btn-outline btn-sm" type="button">Copy Bangla</button>
+              <button id="downloadTxtBtn" class="btn btn-outline btn-sm" type="button">Download TXT</button>
+              <button id="printBtn" class="btn btn-outline btn-sm" type="button">Print</button>
+            </div>
           </div>
 
-          <div class="controls-row no-print">
-            <button id="copyAllBtn" class="btn btn-primary btn-sm" type="button">Copy All Fields</button>
-            <button id="copyNumbersBtn" class="btn btn-outline btn-sm" type="button">Copy Numbers Only</button>
-            <button id="copyEnBtn" class="btn btn-outline btn-sm" type="button">Copy English Text</button>
-            <button id="copyBnBtn" class="btn btn-outline btn-sm" type="button">Copy Bangla Text</button>
-            <button id="downloadTxtBtn" class="btn btn-outline btn-sm" type="button">Download TXT</button>
-            <button id="printBtn" class="btn btn-outline btn-sm" type="button">Print</button>
-            <button id="clearAllBtn" class="btn btn-danger btn-sm" type="button">Reset / Clear All</button>
-          </div>
-
-          <div id="fieldsContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
+          <div id="fieldsContainer" class="stack-col"></div>
         </div>
       </div>
 
@@ -482,12 +514,12 @@
         <h3 style="margin:0;color:var(--navy);">Capture Document Photo</h3>
         <button id="closeCamBtn" class="btn btn-outline btn-sm" type="button">Cancel</button>
       </div>
-      <video id="camVideo" autoplay playsinline style="width:100%;border-radius:10px;background:#000;max-height:360px;"></video>
+      <video id="camVideo" autoplay playsinline style="width:100%;border-radius:12px;background:#000;max-height:360px;"></video>
       <button id="snapCamBtn" class="btn btn-green" type="button">Capture Photo</button>
     </div>
   </div>
 
-  <div id="toast" class="toast">Copied Successfully</div>
+  <div id="toast" class="toast">Copied!</div>
 
   <script>
     (() => {
@@ -498,18 +530,34 @@
         'মে':'May','জুন':'Jun','জুলাই':'Jul','আগস্ট':'Aug','আগষ্ট':'Aug',
         'সেপ্টেম্বর':'Sep','অক্টোবর':'Oct','নভেম্বর':'Nov','ডিসেম্বর':'Dec'
       };
+      const ADDRESS_KEYWORDS = [
+        'ঠিকানা','গ্রাম','রাস্তা','মহল্লা','ডাকঘর','ডাক:','উপজেলা','থানা',
+        'জেলা','বিভাগ','বাসা','হোল্ডিং','ওয়ার্ড','পৌরসভা','সিটি কর্পোরেশন',
+        'Address','Village','Post','Upazila','Thana','District','Holding','House','Road'
+      ];
+      const NON_NAME_KEYWORDS = [
+        'NID No','ID NO','PIN','Date of Birth','DOB','Father','Mother',
+        'Government',"People's Republic",'Bangladesh','National ID','Smart Card',
+        'Blood Group','Signature','Issue','গণপ্রজাতন্ত্রী','বাংলাদেশ','সরকার',
+        'জাতীয় পরিচয়','পরিচয়পত্র','জন্ম তারিখ','পিতা','মাতা','স্বামী','রক্তের',
+        'স্বাক্ষর','প্রদানকারী','নিবন্ধন'
+      ];
+      const GROUPS = [
+        { id: 'personal', titleEn: 'Personal Info', titleBn: 'ব্যক্তিগত তথ্য' },
+        { id: 'parents', titleEn: 'Parent Info', titleBn: 'পিতা-মাতার তথ্য' },
+        { id: 'id_birth', titleEn: 'ID & Birth Info', titleBn: 'পরিচয় ও জন্ম সংক্রান্ত তথ্য' }
+      ];
 
       const state = {
-        docType: null, // 'nid' | 'birth'
-        uiLang: 'bilingual', // 'bilingual' | 'en' | 'bn'
+        docType: null,
+        uiLang: 'bilingual',
         ocrLang: 'ben+eng',
         sourceImage: null,
         rotation: 0,
         brightness: 0,
-        contrast: 115,
+        contrast: 120,
         enhance: true,
         zoom: 1,
-        cropRect: { x: 0.05, y: 0.05, w: 0.9, h: 0.9 },
         cropMode: false,
         rawOcrText: '',
         meanConf: 0,
@@ -521,12 +569,12 @@
 
       const el = (id) => document.getElementById(id);
 
-      function showToast(msg) {
+      function showToast(msg = 'Copied!') {
         const t = el('toast');
         t.textContent = msg;
         t.classList.add('show');
         clearTimeout(t._timer);
-        t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+        t._timer = setTimeout(() => t.classList.remove('show'), 2000);
       }
 
       function showError(msg) {
@@ -554,13 +602,101 @@
 
       function hasBangla(str) { return /[\u0980-\u09FF]/.test(str || ''); }
       function hasEnglish(str) { return /[A-Za-z]/.test(str || ''); }
+      function isAddressLine(str) {
+        const norm = (str || '').replace(/ঃ/g, ':').toLowerCase();
+        return ADDRESS_KEYWORDS.some(k => norm.includes(k.toLowerCase()));
+      }
+      function isHeaderOrNonName(str) {
+        const norm = (str || '').replace(/ঃ/g, ':').toLowerCase();
+        return NON_NAME_KEYWORDS.some(k => norm.includes(k.toLowerCase()));
+      }
 
-      function copyText(text) {
+      function cleanNoiseText(raw, opts = {}) {
+        let s = (raw || '')
+          .replace(/\r/g, ' ')
+          .replace(/\n/g, opts.multiline ? ', ' : ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!s) return '';
+
+        s = s.replace(/^[\s|/_\\[\](){}<>~`.,;:•·-]+/, '').replace(/[\s|/_\\[\](){}<>~`.,;:•·-]+$/, '');
+
+        if (opts.bn) {
+          s = s.replace(/^[A-Za-z0-9০-৯]{1,2}[\s.):_-]+(?=[\u0980-\u09FF])/, '');
+          s = s.replace(/[\s।|/_\\[\]]+[A-Za-z0-9\u0980-\u09FF]{1,2}$/, '');
+          s = s.replace(/\s+[0-9০-৯]{1,2}$/, '');
+          s = s.replace(/।/g, '').trim();
+        } else if (opts.en) {
+          s = s.replace(/^[a-z]{1,2}[\s.):_-]+(?=[A-Z])/, '');
+          s = s.replace(/[\s|/_\\[\]]+(?:[0-9]{1,2}|[a-z]{1,2})$/, '');
+          s = s.replace(/^[\u0980-\u09FF\s]+(?=[A-Za-z])/, '');
+          s = s.replace(/(?<=[A-Za-z.])[\s\u0980-\u09FF]+$/, '');
+        } else {
+          s = s.replace(/^[a-z]{1,2}\s+(?=[\u0980-\u09FFA-Z])/, '');
+          s = s.replace(/[\s|/_\\[\]]+[0-9]{1,2}$/, '');
+        }
+
+        return s
+          .replace(/^[\s|/_\\[\](){}<>~`,;:•·-]+/, '')
+          .replace(/[\s|/_\\[\](){}<>~`,;:•·-]+$/, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function isValidEnglishName(str) {
+        if (!str || str.length < 3 || /[0-9]/.test(str)) return false;
+        if (isAddressLine(str) || isHeaderOrNonName(str)) return false;
+        const letters = str.match(/[A-Za-z]/g) || [];
+        return letters.length >= 3;
+      }
+
+      function extractBestDateMatch(text) {
+        let norm = convertBnDigits(text || '')
+          .replace(/(?<=\d)[Oo](?=\d)|\b[Oo](?=\d)/g, '0')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        const wordRx = /\b0?\s*([0-3]?\d)\s*[-/. ]*\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|June|July|August|September|October|November|December|জানুয়ারি|জানুয়ারি|জানুয়ারী|জানুয়ারী|ফেব্রুয়ারি|ফেব্রুয়ারি|মার্চ|এপ্রিল|মে|জুন|জুলাই|আগস্ট|আগষ্ট|সেপ্টেম্বর|অক্টোবর|নভেম্বর|ডিসেম্বর)\s*[-/. ,]*\s*((?:19|20)\d{2})\b/i;
+        const mw = norm.match(wordRx);
+        if (mw) {
+          const day = parseInt(mw[1], 10);
+          if (day >= 1 && day <= 31) {
+            return `${String(day).padStart(2, '0')} ${normalizeDate(mw[2])} ${mw[3]}`;
+          }
+        }
+        const numRx = /\b(?:0\s+)?([0-3]?\d)\s*[-/.]\s*([01]?\d)\s*[-/.]\s*((?:19|20)\d{2})\b/;
+        const mn = norm.match(numRx);
+        if (mn) {
+          const day = parseInt(mn[1], 10);
+          const mon = parseInt(mn[2], 10);
+          if (day >= 1 && day <= 31 && mon >= 1 && mon <= 12) {
+            return `${String(day).padStart(2, '0')}/${String(mon).padStart(2, '0')}/${mn[3]}`;
+          }
+        }
+        return null;
+      }
+
+      function copyText(text, btnEl = null) {
         if (!text || !text.trim()) { showToast('Nothing to copy'); return; }
+        const onSuccess = () => {
+          showToast('Copied!');
+          if (btnEl) {
+            const orig = btnEl.dataset.origLabel || btnEl.textContent;
+            btnEl.dataset.origLabel = orig;
+            btnEl.textContent = 'Copied!';
+            btnEl.classList.add('copied');
+            clearTimeout(btnEl._copyTimer);
+            btnEl._copyTimer = setTimeout(() => {
+              btnEl.textContent = orig;
+              btnEl.classList.remove('copied');
+            }, 1500);
+          }
+        };
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(() => showToast('Copied Successfully')).catch(() => fallbackCopy(text));
+          navigator.clipboard.writeText(text).then(onSuccess).catch(() => { fallbackCopy(text); onSuccess(); });
         } else {
           fallbackCopy(text);
+          onSuccess();
         }
       }
 
@@ -573,7 +709,6 @@
         ta.select();
         document.execCommand('copy');
         document.body.removeChild(ta);
-        showToast('Copied Successfully');
       }
 
       function openExtractor(type) {
@@ -583,8 +718,8 @@
         el('backBtn').classList.remove('hidden');
         el('topResetBtn').classList.remove('hidden');
         el('workspaceDocTitle').textContent = type === 'nid'
-          ? '1. Upload NID Card Photo (Front / Back)'
-          : '1. Upload Birth Registration Certificate';
+          ? 'Document Preview & Controls (NID)'
+          : 'Document Preview & Controls (Birth Certificate)';
         initEmptyFields();
         renderFields();
       }
@@ -600,33 +735,33 @@
       function initEmptyFields() {
         if (state.docType === 'nid') {
           state.fields = [
-            { key:'name_bn', labelEn:"Name (Bangla)", labelBn:"নাম (বাংলা)", category:'bn', value:'', raw:'', conf:null },
-            { key:'name_en', labelEn:"Name (English)", labelBn:"নাম (ইংরেজি)", category:'en', value:'', raw:'', conf:null },
-            { key:'father_bn', labelEn:"Father's Name (Bangla)", labelBn:"পিতার নাম (বাংলা)", category:'bn', value:'', raw:'', conf:null },
-            { key:'father_en', labelEn:"Father's Name (English)", labelBn:"পিতার নাম (ইংরেজি)", category:'en', value:'', raw:'', conf:null },
-            { key:'mother_bn', labelEn:"Mother's Name (Bangla)", labelBn:"মাতার নাম (বাংলা)", category:'bn', value:'', raw:'', conf:null },
-            { key:'mother_en', labelEn:"Mother's Name (English)", labelBn:"মাতার নাম (ইংরেজি)", category:'en', value:'', raw:'', conf:null },
-            { key:'dob', labelEn:"Date of Birth", labelBn:"জন্ম তারিখ", category:'num', value:'', raw:'', conf:null },
-            { key:'nid_number', labelEn:"NID Number", labelBn:"এনআইডি নম্বর", category:'num', value:'', raw:'', conf:null },
-            { key:'blood_group', labelEn:"Blood Group", labelBn:"রক্তের গ্রুপ", category:'mix', value:'', raw:'', conf:null },
-            { key:'address', labelEn:"Address", labelBn:"ঠিকানা", category:'bn', multiline:true, value:'', raw:'', conf:null }
+            { key:'name_bn', group:'personal', labelEn:"Name (Bangla)", labelBn:"নাম (বাংলা)", category:'bn', value:'', raw:'', conf:null },
+            { key:'name_en', group:'personal', labelEn:"Name (English)", labelBn:"নাম (ইংরেজি)", category:'en', value:'', raw:'', conf:null },
+            { key:'dob', group:'personal', labelEn:"Date of Birth", labelBn:"জন্ম তারিখ", category:'num', value:'', raw:'', conf:null },
+            { key:'blood_group', group:'personal', labelEn:"Blood Group", labelBn:"রক্তের গ্রুপ", category:'mix', value:'', raw:'', conf:null },
+            { key:'father_bn', group:'parents', labelEn:"Father's Name (Bangla)", labelBn:"পিতার নাম (বাংলা)", category:'bn', value:'', raw:'', conf:null },
+            { key:'father_en', group:'parents', labelEn:"Father's Name (English)", labelBn:"পিতার নাম (ইংরেজি)", category:'en', value:'', raw:'', conf:null },
+            { key:'mother_bn', group:'parents', labelEn:"Mother's Name (Bangla)", labelBn:"মাতার নাম (বাংলা)", category:'bn', value:'', raw:'', conf:null },
+            { key:'mother_en', group:'parents', labelEn:"Mother's Name (English)", labelBn:"মাতার নাম (ইংরেজি)", category:'en', value:'', raw:'', conf:null },
+            { key:'nid_number', group:'id_birth', labelEn:"NID Number", labelBn:"এনআইডি নম্বর", category:'num', value:'', raw:'', conf:null },
+            { key:'address', group:'id_birth', labelEn:"Address", labelBn:"ঠিকানা", category:'bn', multiline:true, value:'', raw:'', conf:null }
           ];
         } else {
           state.fields = [
-            { key:'reg_number', labelEn:"Registration Number", labelBn:"নিবন্ধন নম্বর", category:'num', value:'', raw:'', conf:null },
-            { key:'birth_reg_number', labelEn:"Birth Registration Number (17 digits)", labelBn:"জন্ম নিবন্ধন নম্বর", category:'num', value:'', raw:'', conf:null },
-            { key:'name_bn', labelEn:"Name (Bangla)", labelBn:"নাম (বাংলা)", category:'bn', value:'', raw:'', conf:null },
-            { key:'name_en', labelEn:"Name (English)", labelBn:"নাম (ইংরেজি)", category:'en', value:'', raw:'', conf:null },
-            { key:'dob', labelEn:"Date of Birth", labelBn:"জন্ম তারিখ", category:'num', value:'', raw:'', conf:null },
-            { key:'gender', labelEn:"Gender", labelBn:"লিঙ্গ", category:'mix', value:'', raw:'', conf:null },
-            { key:'father_name', labelEn:"Father's Name", labelBn:"পিতার নাম", category:'mix', value:'', raw:'', conf:null },
-            { key:'father_brn', labelEn:"Father's Birth Registration Number", labelBn:"পিতার জন্ম নিবন্ধন নম্বর", category:'num', value:'', raw:'', conf:null },
-            { key:'mother_name', labelEn:"Mother's Name", labelBn:"মাতার নাম", category:'mix', value:'', raw:'', conf:null },
-            { key:'mother_brn', labelEn:"Mother's Birth Registration Number", labelBn:"মাতার জন্ম নিবন্ধন নম্বর", category:'num', value:'', raw:'', conf:null },
-            { key:'birthplace', labelEn:"Birthplace", labelBn:"জন্মস্থান", category:'mix', multiline:true, value:'', raw:'', conf:null },
-            { key:'permanent_address', labelEn:"Permanent Address", labelBn:"স্থায়ী ঠিকানা", category:'mix', multiline:true, value:'', raw:'', conf:null },
-            { key:'reg_date', labelEn:"Registration Date", labelBn:"নিবন্ধনের তারিখ", category:'num', value:'', raw:'', conf:null },
-            { key:'issuing_office', labelEn:"Issuing Office", labelBn:"ইস্যুকারী অফিস", category:'mix', multiline:true, value:'', raw:'', conf:null }
+            { key:'name_bn', group:'personal', labelEn:"Name (Bangla)", labelBn:"নাম (বাংলা)", category:'bn', value:'', raw:'', conf:null },
+            { key:'name_en', group:'personal', labelEn:"Name (English)", labelBn:"নাম (ইংরেজি)", category:'en', value:'', raw:'', conf:null },
+            { key:'dob', group:'personal', labelEn:"Date of Birth", labelBn:"জন্ম তারিখ", category:'num', value:'', raw:'', conf:null },
+            { key:'gender', group:'personal', labelEn:"Gender", labelBn:"লিঙ্গ", category:'mix', value:'', raw:'', conf:null },
+            { key:'father_name', group:'parents', labelEn:"Father's Name", labelBn:"পিতার নাম", category:'mix', value:'', raw:'', conf:null },
+            { key:'father_brn', group:'parents', labelEn:"Father's Birth Reg. No.", labelBn:"পিতার জন্ম নিবন্ধন নম্বর", category:'num', value:'', raw:'', conf:null },
+            { key:'mother_name', group:'parents', labelEn:"Mother's Name", labelBn:"মাতার নাম", category:'mix', value:'', raw:'', conf:null },
+            { key:'mother_brn', group:'parents', labelEn:"Mother's Birth Reg. No.", labelBn:"মাতার জন্ম নিবন্ধন নম্বর", category:'num', value:'', raw:'', conf:null },
+            { key:'reg_number', group:'id_birth', labelEn:"Registration Number", labelBn:"নিবন্ধন নম্বর", category:'num', value:'', raw:'', conf:null },
+            { key:'birth_reg_number', group:'id_birth', labelEn:"Birth Registration Number (17 digits)", labelBn:"জন্ম নিবন্ধন নম্বর", category:'num', value:'', raw:'', conf:null },
+            { key:'birthplace', group:'id_birth', labelEn:"Birthplace", labelBn:"জন্মস্থান", category:'mix', multiline:true, value:'', raw:'', conf:null },
+            { key:'permanent_address', group:'id_birth', labelEn:"Permanent Address", labelBn:"স্থায়ী ঠিকানা", category:'mix', multiline:true, value:'', raw:'', conf:null },
+            { key:'reg_date', group:'id_birth', labelEn:"Registration Date", labelBn:"নিবন্ধনের তারিখ", category:'num', value:'', raw:'', conf:null },
+            { key:'issuing_office', group:'id_birth', labelEn:"Issuing Office", labelBn:"ইস্যুকারী অফিস", category:'mix', multiline:true, value:'', raw:'', conf:null }
           ];
         }
       }
@@ -634,65 +769,128 @@
       function renderFields() {
         const container = el('fieldsContainer');
         container.innerHTML = '';
-        state.fields.forEach((f) => {
-          const lowConf = f.value && f.conf !== null && f.conf < 72;
-          const card = document.createElement('div');
-          card.className = 'field-card' + (lowConf ? ' low-conf' : '');
 
-          const labelText = state.uiLang === 'en' ? f.labelEn
-            : state.uiLang === 'bn' ? f.labelBn
-            : `${f.labelEn} • ${f.labelBn}`;
+        GROUPS.forEach((grp) => {
+          const groupFields = state.fields.filter(f => f.group === grp.id);
+          if (!groupFields.length) return;
 
-          const header = document.createElement('div');
-          header.className = 'field-header';
-          const lbl = document.createElement('span');
-          lbl.className = 'field-label';
-          lbl.textContent = labelText;
-          header.appendChild(lbl);
+          const panel = document.createElement('div');
+          panel.className = 'panel';
 
-          if (lowConf) {
-            const badge = document.createElement('span');
-            badge.className = 'low-conf-badge';
-            badge.textContent = `Low confidence (${Math.round(f.conf)}%) — verify`;
-            header.appendChild(badge);
-          }
+          const title = document.createElement('h3');
+          title.className = 'panel-title';
+          const grpTitleText = state.uiLang === 'en' ? grp.titleEn
+            : state.uiLang === 'bn' ? grp.titleBn
+            : `${grp.titleEn} • ${grp.titleBn}`;
+          title.innerHTML = `<span class="group-badge-icon" aria-hidden="true">•</span><span>${grpTitleText}</span>`;
+          panel.appendChild(title);
 
-          const row = document.createElement('div');
-          row.className = 'field-input-row';
-          const input = f.multiline ? document.createElement('textarea') : document.createElement('input');
-          if (!f.multiline) input.type = 'text';
-          else input.rows = 2;
-          if (f.category === 'num') input.className = 'mono';
-          input.value = f.value;
-          input.placeholder = 'Not detected (edit manually if needed)';
-          input.addEventListener('input', (e) => {
-            f.value = e.target.value;
-            f.conf = 100;
-            card.classList.remove('low-conf');
+          groupFields.forEach((f) => {
+            const lowConf = f.value && f.conf !== null && f.conf < 72;
+            const card = document.createElement('div');
+            card.className = 'field-card' + (lowConf ? ' low-conf' : '');
+
+            const labelText = state.uiLang === 'en' ? f.labelEn
+              : state.uiLang === 'bn' ? f.labelBn
+              : `${f.labelEn} • ${f.labelBn}`;
+
+            const header = document.createElement('div');
+            header.className = 'field-header';
+
+            const meta = document.createElement('div');
+            meta.className = 'field-meta';
+            const lbl = document.createElement('span');
+            lbl.className = 'field-label';
+            lbl.textContent = labelText;
+            meta.appendChild(lbl);
+
+            if (lowConf) {
+              const badge = document.createElement('span');
+              badge.className = 'low-conf-badge';
+              badge.textContent = `Low confidence (${Math.round(f.conf)}%) — verify`;
+              meta.appendChild(badge);
+            } else if (!f.value) {
+              const na = document.createElement('span');
+              na.className = 'na-hint';
+              na.textContent = 'Not on card / N/A';
+              meta.appendChild(na);
+            }
+
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'btn btn-copy-inline';
+            copyBtn.textContent = 'Copy';
+            copyBtn.disabled = !f.value;
+            copyBtn.addEventListener('click', () => copyText(f.value, copyBtn));
+
+            header.appendChild(meta);
+            header.appendChild(copyBtn);
+
+            const input = f.multiline ? document.createElement('textarea') : document.createElement('input');
+            if (!f.multiline) input.type = 'text';
+            else input.rows = 2;
+            input.className = 'field-input' + (f.category === 'num' ? ' mono' : '');
+            input.value = f.value;
+            input.placeholder = 'Not on card / N/A';
+            input.addEventListener('input', (e) => {
+              f.value = e.target.value;
+              f.conf = 100;
+              copyBtn.disabled = !f.value.trim();
+              card.classList.remove('low-conf');
+            });
+
+            card.appendChild(header);
+            card.appendChild(input);
+
+            if (f.raw && f.raw !== f.value) {
+              const note = document.createElement('div');
+              note.className = 'orig-ocr-note';
+              note.textContent = `Original OCR: ${f.raw}`;
+              card.appendChild(note);
+            }
+
+            panel.appendChild(card);
           });
 
-          const copyBtn = document.createElement('button');
-          copyBtn.type = 'button';
-          copyBtn.className = 'btn btn-outline btn-sm';
-          copyBtn.textContent = 'Copy';
-          copyBtn.addEventListener('click', () => copyText(f.value));
-
-          row.appendChild(input);
-          row.appendChild(copyBtn);
-          card.appendChild(header);
-          card.appendChild(row);
-
-          if (f.raw && f.raw !== f.value) {
-            const note = document.createElement('div');
-            note.className = 'orig-ocr-note';
-            note.textContent = `Original OCR: ${f.raw}`;
-            card.appendChild(note);
-          }
-          container.appendChild(card);
+          container.appendChild(panel);
         });
       }
 
-      // Image Loading & Canvas Preprocessing
+      // Client-side pixel-level preprocessing (grayscale + contrast stretch + brightness)
+      function applyPixelEnhance(canvas, brightness, contrastPct, grayscale) {
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = imgData.data;
+        const cFactor = contrastPct / 100;
+        const bOffset = Number(brightness) * 1.4;
+        let minLum = 255, maxLum = 0;
+
+        for (let i = 0; i < d.length; i += 4) {
+          let r = d[i], g = d[i + 1], b = d[i + 2];
+          if (grayscale) {
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            r = g = b = lum;
+          }
+          r = Math.max(0, Math.min(255, (r - 128) * cFactor + 128 + bOffset));
+          g = Math.max(0, Math.min(255, (g - 128) * cFactor + 128 + bOffset));
+          b = Math.max(0, Math.min(255, (b - 128) * cFactor + 128 + bOffset));
+          d[i] = r; d[i + 1] = g; d[i + 2] = b;
+          if (grayscale) {
+            if (r < minLum) minLum = r;
+            if (r > maxLum) maxLum = r;
+          }
+        }
+
+        if (grayscale && (maxLum - minLum) >= 35 && (maxLum - minLum) <= 235) {
+          const scale = 255 / (maxLum - minLum);
+          for (let i = 0; i < d.length; i += 4) {
+            const v = Math.max(0, Math.min(255, Math.round((d[i] - minLum) * scale)));
+            d[i] = d[i + 1] = d[i + 2] = v;
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
       function loadImageFile(file) {
         if (!file) return;
         const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -708,16 +906,16 @@
             state.sourceImage = img;
             state.rotation = 0;
             state.brightness = 0;
-            state.contrast = 115;
+            state.contrast = 120;
             state.zoom = 1;
             state.cropMode = false;
             el('brightnessSlider').value = 0;
-            el('contrastSlider').value = 115;
+            el('contrastSlider').value = 120;
             el('brightnessVal').textContent = '0';
-            el('contrastVal').textContent = '115%';
+            el('contrastVal').textContent = '120%';
             el('previewSection').classList.remove('hidden');
             el('runOcrBtn').disabled = false;
-            drawPreview();
+            drawPreview(false);
           };
           img.src = reader.result;
         };
@@ -734,12 +932,12 @@
         let w = swap ? img.height : img.width;
         let h = swap ? img.width : img.height;
 
-        if (forOcr && state.enhance && w < 1500) {
-          const scale = Math.min(2.5, 1500 / w);
+        if (forOcr && state.enhance && w < 1600) {
+          const scale = Math.min(2.5, 1600 / w);
           w = Math.round(w * scale);
           h = Math.round(h * scale);
-        } else if (!forOcr && w > 1400) {
-          const scale = 1400 / w;
+        } else if (!forOcr && w > 1200) {
+          const scale = 1200 / w;
           w = Math.round(w * scale);
           h = Math.round(h * scale);
         }
@@ -747,15 +945,16 @@
         canvas.width = w;
         canvas.height = h;
         ctx.save();
-        const bPct = 100 + Number(state.brightness);
-        const cPct = Number(state.contrast);
-        ctx.filter = `brightness(${bPct}%) contrast(${cPct}%)${state.enhance ? ' grayscale(100%)' : ''}`;
         ctx.translate(w / 2, h / 2);
         ctx.rotate(rad);
         const drawW = swap ? h : w;
         const drawH = swap ? w : h;
         ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
         ctx.restore();
+
+        if (forOcr || state.enhance || state.brightness !== 0 || state.contrast !== 100) {
+          applyPixelEnhance(canvas, state.brightness, state.contrast, state.enhance);
+        }
 
         if (!forOcr) {
           canvas.style.transform = `scale(${state.zoom})`;
@@ -794,14 +993,14 @@
           el('cropBox').style.display = 'none';
           el('applyCropBtn').classList.add('hidden');
           el('toggleCropBtn').textContent = 'Crop';
-          drawPreview();
+          drawPreview(false);
         };
         newImg.src = cropped.toDataURL('image/png');
       }
 
-      // Extraction Parser
+      // Strict Field Mapping + Noise Cleaning
       function parseOcr(lines, meanConf) {
-        const clean = lines.map(l => ({ text: l.text.trim(), conf: l.confidence })).filter(l => l.text);
+        const clean = lines.map(l => ({ text: (l.text || '').trim(), conf: l.confidence })).filter(l => l.text);
         const used = new Set();
 
         const containsLbl = (line, lbl) => line.replace(/ঃ/g, ':').toLowerCase().includes(lbl.replace(/ঃ/g, ':').toLowerCase());
@@ -815,15 +1014,15 @@
             if (used.has(i)) continue;
             const lbl = labels.find(l => containsLbl(clean[i].text, l));
             if (!lbl) continue;
-            let val = stripLbl(clean[i].text, lbl);
+            const val = stripLbl(clean[i].text, lbl);
             const checkScript = (s) => (!opts.bn || hasBangla(s)) && (!opts.en || hasEnglish(s));
-            if (val && checkScript(val)) {
+            if (val && checkScript(val) && !(opts.rejectAddress && isAddressLine(val))) {
               used.add(i);
               return { val, raw: val, conf: clean[i].conf };
             }
             if (i + 1 < clean.length && !used.has(i + 1)) {
               const nxt = clean[i + 1].text;
-              if (nxt && checkScript(nxt)) {
+              if (nxt && checkScript(nxt) && !(opts.rejectAddress && isAddressLine(nxt))) {
                 used.add(i); used.add(i + 1);
                 return { val: nxt, raw: nxt, conf: (clean[i].conf + clean[i + 1].conf) / 2 };
               }
@@ -831,14 +1030,55 @@
           }
           return null;
         };
-        const findDob = () => {
-          const m = findLabeled(['জন্ম তারিখ', 'Date of Birth', 'DOB']);
-          if (m && /[0-9০-৯]/.test(m.val)) return m;
-          const rx = /([0-9০-৯]{1,2}\s*[-/. ]\s*(?:[0-9০-৯]{1,2}|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|জানুয়ারি|জানুয়ারি|ফেব্রুয়ারি|মার্চ|এপ্রিল|মে|জুন|জুলাই|আগস্ট|আগষ্ট|সেপ্টেম্বর|অক্টোবর|নভেম্বর|ডিসেম্বর)\s*[-/. ]\s*[0-9০-৯]{4})/i;
+
+        const findNameBn = (labels) => {
+          const m = findLabeled(labels, { bn: true, rejectAddress: true });
+          if (m) {
+            const c = cleanNoiseText(m.val, { bn: true });
+            if (c.length >= 2 && !isAddressLine(c) && !isHeaderOrNonName(c)) return { ...m, val: c };
+          }
           for (let i = 0; i < clean.length; i++) {
             if (used.has(i)) continue;
-            const hit = clean[i].text.match(rx);
-            if (hit) { used.add(i); return { val: hit[1], raw: hit[1], conf: clean[i].conf }; }
+            const t = clean[i].text;
+            if (isAddressLine(t) || isHeaderOrNonName(t) || !hasBangla(t) || /[0-9০-৯]/.test(t)) continue;
+            const c = cleanNoiseText(t, { bn: true });
+            if (c.length >= 3 && hasBangla(c)) {
+              used.add(i);
+              return { val: c, raw: t, conf: clean[i].conf };
+            }
+          }
+          return null;
+        };
+
+        const findNameEn = (labels) => {
+          const m = findLabeled(labels, { en: true, rejectAddress: true });
+          if (m) {
+            const c = cleanNoiseText(m.val, { en: true });
+            if (isValidEnglishName(c)) return { ...m, val: c };
+          }
+          for (let i = 0; i < clean.length; i++) {
+            if (used.has(i)) continue;
+            const t = clean[i].text;
+            if (isAddressLine(t) || isHeaderOrNonName(t)) continue;
+            const c = cleanNoiseText(t, { en: true });
+            if (isValidEnglishName(c) && /^[A-Z][A-Za-z.\s'-]{2,}$/.test(c)) {
+              used.add(i);
+              return { val: c, raw: t, conf: clean[i].conf };
+            }
+          }
+          return null;
+        };
+
+        const findDob = () => {
+          const m = findLabeled(['জন্ম তারিখ', 'Date of Birth', 'DOB']);
+          if (m && /[0-9০-৯]/.test(m.val)) {
+            const fixed = extractBestDateMatch(m.raw) || normalizeDate(m.raw);
+            return { val: fixed, raw: m.raw, conf: m.conf };
+          }
+          for (let i = 0; i < clean.length; i++) {
+            if (used.has(i)) continue;
+            const hit = extractBestDateMatch(clean[i].text);
+            if (hit) { used.add(i); return { val: hit, raw: clean[i].text, conf: clean[i].conf }; }
           }
           return null;
         };
@@ -853,26 +1093,37 @@
             const d = extractDigitsOnly(matched.raw);
             f.value = d || convertBnDigits(matched.raw);
           } else if (mode === 'date') {
-            f.value = normalizeDate(matched.raw);
+            f.value = extractBestDateMatch(matched.val) || normalizeDate(matched.raw);
           } else {
             f.value = matched.val;
           }
         };
 
         if (state.docType === 'nid') {
-          setField('name_bn', findLabeled(['নাম', 'নামঃ', 'নাম:'], { bn: true }));
-          setField('name_en', findLabeled(['Name', 'NAME'], { en: true }));
-          setField('father_bn', findLabeled(['পিতার নাম', 'পিতা', 'পিতাঃ', 'স্বামী'], { bn: true }));
-          setField('father_en', findLabeled(["Father's Name", 'Father Name', 'Father'], { en: true }));
-          setField('mother_bn', findLabeled(['মাতার নাম', 'মাতা', 'মাতাঃ'], { bn: true }));
-          setField('mother_en', findLabeled(["Mother's Name", 'Mother Name', 'Mother'], { en: true }));
+          setField('name_bn', findNameBn(['নাম', 'নামঃ', 'নাম:']));
+          setField('name_en', findNameEn(['Name', 'NAME']));
+
+          const fBn = findLabeled(['পিতার নাম', 'পিতা', 'পিতাঃ', 'স্বামী'], { bn: true, rejectAddress: true });
+          setField('father_bn', fBn ? { ...fBn, val: cleanNoiseText(fBn.val, { bn: true }) } : null);
+
+          const fEn = findLabeled(["Father's Name", 'Father Name', 'Father'], { en: true, rejectAddress: true });
+          const fEnClean = fEn ? cleanNoiseText(fEn.val, { en: true }) : '';
+          setField('father_en', isValidEnglishName(fEnClean) ? { ...fEn, val: fEnClean } : null);
+
+          const mBn = findLabeled(['মাতার নাম', 'মাতা', 'মাতাঃ'], { bn: true, rejectAddress: true });
+          setField('mother_bn', mBn ? { ...mBn, val: cleanNoiseText(mBn.val, { bn: true }) } : null);
+
+          const mEn = findLabeled(["Mother's Name", 'Mother Name', 'Mother'], { en: true, rejectAddress: true });
+          const mEnClean = mEn ? cleanNoiseText(mEn.val, { en: true }) : '';
+          setField('mother_en', isValidEnglishName(mEnClean) ? { ...mEn, val: mEnClean } : null);
+
           setField('dob', findDob(), 'date');
 
           let nidM = findLabeled(['NID No', 'ID NO', 'National ID', 'এনআইডি', 'আইডি নং']);
-          if (!nidM || extractDigitsOnly(nidM.raw).length < 10) {
+          if (!nidM || ![10, 13, 17].includes(extractDigitsOnly(nidM.raw).length)) {
             for (let i = 0; i < clean.length; i++) {
               const d = extractDigitsOnly(clean[i].text);
-              if (d.length === 10 || d.length === 13 || d.length === 17) {
+              if ([10, 13, 17].includes(d.length)) {
                 nidM = { val: d, raw: clean[i].text, conf: clean[i].conf };
                 break;
               }
@@ -887,7 +1138,8 @@
             setField('blood_group', { val: bm[1].toUpperCase() + sign, raw: bm[0], conf: bgLine.conf });
           } else setField('blood_group', null);
 
-          setField('address', findLabeled(['ঠিকানা', 'Address', 'বাসা/হোল্ডিং']));
+          const addr = findLabeled(['ঠিকানা', 'Address', 'বাসা/হোল্ডিং']);
+          setField('address', addr ? { ...addr, val: cleanNoiseText(addr.val, { multiline: true }) } : null);
         } else {
           const brnLabeled = findLabeled(['জন্ম নিবন্ধন নম্বর', 'Birth Registration Number', 'Birth Registration No', 'BRN']);
           let brn = brnLabeled;
@@ -897,21 +1149,31 @@
           }
           setField('birth_reg_number', brn, 'num');
           setField('reg_number', findLabeled(['নিবন্ধন নম্বর', 'নিবন্ধন নং', 'Registration Number', 'Registration No', 'Reg No']), 'num');
-          setField('name_bn', findLabeled(['নিবন্ধিত ব্যক্তির নাম', 'শিশুর নাম', 'নাম', 'নামঃ'], { bn: true }));
-          setField('name_en', findLabeled(["Registered Person's Name", "Child's Name", 'Name'], { en: true }));
+          setField('name_bn', findNameBn(['নিবন্ধিত ব্যক্তির নাম', 'শিশুর নাম', 'নাম', 'নামঃ']));
+          setField('name_en', findNameEn(["Registered Person's Name", "Child's Name", 'Name']));
           setField('dob', findDob(), 'date');
-          setField('gender', findLabeled(['লিঙ্গ', 'Gender', 'Sex']));
+
+          const gM = findLabeled(['লিঙ্গ', 'Gender', 'Sex']);
+          setField('gender', gM ? { ...gM, val: cleanNoiseText(gM.val) } : null);
+
           setField('father_brn', findLabeled(["পিতার জন্ম নিবন্ধন নম্বর", "Father's Birth Registration Number", "Father Birth Registration"]), 'num');
-          setField('father_name', findLabeled(['পিতার নাম', 'পিতা', "Father's Name", 'Father Name']));
+          const fName = findLabeled(['পিতার নাম', 'পিতা', "Father's Name", 'Father Name'], { rejectAddress: true });
+          setField('father_name', fName ? { ...fName, val: cleanNoiseText(fName.val) } : null);
+
           setField('mother_brn', findLabeled(["মাতার জন্ম নিবন্ধন নম্বর", "Mother's Birth Registration Number", "Mother Birth Registration"]), 'num');
-          setField('mother_name', findLabeled(['মাতার নাম', 'মাতা', "Mother's Name", 'Mother Name']));
-          setField('birthplace', findLabeled(['জন্মস্থান', 'Place of Birth', 'Birthplace']));
-          setField('permanent_address', findLabeled(['স্থায়ী ঠিকানা', 'Permanent Address']));
+          const mName = findLabeled(['মাতার নাম', 'মাতা', "Mother's Name", 'Mother Name'], { rejectAddress: true });
+          setField('mother_name', mName ? { ...mName, val: cleanNoiseText(mName.val) } : null);
+
+          const bp = findLabeled(['জন্মস্থান', 'Place of Birth', 'Birthplace']);
+          setField('birthplace', bp ? { ...bp, val: cleanNoiseText(bp.val, { multiline: true }) } : null);
+          const pa = findLabeled(['স্থায়ী ঠিকানা', 'Permanent Address']);
+          setField('permanent_address', pa ? { ...pa, val: cleanNoiseText(pa.val, { multiline: true }) } : null);
           setField('reg_date', findLabeled(['নিবন্ধনের তারিখ', 'Date of Registration', 'Registration Date']), 'date');
-          setField('issuing_office', findLabeled(['নিবন্ধক কার্যালয়', 'ইস্যুকারী অফিস', 'Issuing Office', 'Office of the Registrar']));
+          const io = findLabeled(['নিবন্ধক কার্যালয়', 'ইস্যুকারী অফিস', 'Issuing Office', 'Office of the Registrar']);
+          setField('issuing_office', io ? { ...io, val: cleanNoiseText(io.val, { multiline: true }) } : null);
         }
 
-        el('ocrConfLabel').textContent = `Mean OCR confidence: ${Math.round(meanConf)}% • Verify every field`;
+        el('ocrConfLabel').textContent = `Mean OCR confidence: ${Math.round(meanConf)}% • Tap any field to edit`;
         el('viewRawBtn').classList.remove('hidden');
         renderFields();
       }
@@ -968,9 +1230,25 @@
         el('previewSection').classList.add('hidden');
         el('viewRawBtn').classList.add('hidden');
         el('runOcrBtn').disabled = true;
-        el('ocrConfLabel').textContent = 'Run OCR to populate fields. You can edit any field manually.';
+        el('ocrConfLabel').textContent = 'Upload & run OCR, or fill fields manually.';
         showError('');
         if (keepDoc && state.docType) { initEmptyFields(); renderFields(); }
+      }
+
+      function buildFormattedCopyAll() {
+        const nonBlank = state.fields.filter(f => f.value.trim());
+        if (!nonBlank.length) return '';
+        const title = state.docType === 'nid' ? 'NID Card Extractor' : 'Birth Certificate Extractor';
+        const parts = [`=== ${title} ===`];
+        GROUPS.forEach((grp) => {
+          const gf = nonBlank.filter(f => f.group === grp.id);
+          if (gf.length) {
+            parts.push('');
+            parts.push(`[${grp.titleEn}]`);
+            gf.forEach(f => parts.push(`${f.labelEn}: ${f.value}`));
+          }
+        });
+        return parts.join('\n');
       }
 
       // Wire events
@@ -998,39 +1276,36 @@
         if (e.dataTransfer.files && e.dataTransfer.files[0]) loadImageFile(e.dataTransfer.files[0]);
       });
 
-      el('rotateLeftBtn').addEventListener('click', () => { state.rotation = (state.rotation + 270) % 360; drawPreview(); });
-      el('rotateRightBtn').addEventListener('click', () => { state.rotation = (state.rotation + 90) % 360; drawPreview(); });
-      el('zoomInBtn').addEventListener('click', () => { state.zoom = Math.min(3.5, state.zoom + 0.3); drawPreview(); });
-      el('zoomOutBtn').addEventListener('click', () => { state.zoom = Math.max(1, state.zoom - 0.3); drawPreview(); });
+      el('rotateLeftBtn').addEventListener('click', () => { state.rotation = (state.rotation + 270) % 360; drawPreview(false); });
+      el('rotateRightBtn').addEventListener('click', () => { state.rotation = (state.rotation + 90) % 360; drawPreview(false); });
+      el('zoomInBtn').addEventListener('click', () => { state.zoom = Math.min(3.5, state.zoom + 0.3); drawPreview(false); });
+      el('zoomOutBtn').addEventListener('click', () => { state.zoom = Math.max(1, state.zoom - 0.3); drawPreview(false); });
       el('resetImgBtn').addEventListener('click', () => {
-        state.rotation = 0; state.brightness = 0; state.contrast = 115; state.zoom = 1;
-        el('brightnessSlider').value = 0; el('contrastSlider').value = 115;
-        el('brightnessVal').textContent = '0'; el('contrastVal').textContent = '115%';
-        drawPreview();
+        state.rotation = 0; state.brightness = 0; state.contrast = 120; state.zoom = 1;
+        el('brightnessSlider').value = 0; el('contrastSlider').value = 120;
+        el('brightnessVal').textContent = '0'; el('contrastVal').textContent = '120%';
+        drawPreview(false);
       });
       el('brightnessSlider').addEventListener('input', (e) => {
         state.brightness = Number(e.target.value);
         el('brightnessVal').textContent = e.target.value;
-        drawPreview();
+        drawPreview(false);
       });
       el('contrastSlider').addEventListener('input', (e) => {
         state.contrast = Number(e.target.value);
         el('contrastVal').textContent = e.target.value + '%';
-        drawPreview();
+        drawPreview(false);
       });
-      el('enhanceToggle').addEventListener('change', (e) => { state.enhance = e.target.checked; drawPreview(); });
+      el('enhanceToggle').addEventListener('change', (e) => { state.enhance = e.target.checked; drawPreview(false); });
 
-      // Crop box interaction
       el('toggleCropBtn').addEventListener('click', () => {
         state.cropMode = !state.cropMode;
         const box = el('cropBox');
         if (state.cropMode) {
           const r = el('previewCanvas').getBoundingClientRect();
           const wrap = el('previewWrap').getBoundingClientRect();
-          const left = (r.left - wrap.left) + r.width * 0.08;
-          const top = (r.top - wrap.top) + r.height * 0.08;
-          box.style.left = left + 'px';
-          box.style.top = top + 'px';
+          box.style.left = ((r.left - wrap.left) + r.width * 0.08) + 'px';
+          box.style.top = ((r.top - wrap.top) + r.height * 0.08) + 'px';
           box.style.width = Math.max(60, r.width * 0.84) + 'px';
           box.style.height = Math.max(60, r.height * 0.84) + 'px';
           box.style.display = 'block';
@@ -1082,11 +1357,9 @@
       el('runOcrBtn').addEventListener('click', runOcr);
       el('viewRawBtn').addEventListener('click', () => el('rawModal').classList.add('open'));
       el('closeRawBtn').addEventListener('click', () => el('rawModal').classList.remove('open'));
-      el('copyRawBtn').addEventListener('click', () => copyText(state.rawOcrText));
+      el('copyRawBtn').addEventListener('click', () => copyText(state.rawOcrText, el('copyRawBtn')));
 
-      el('copyAllBtn').addEventListener('click', () => {
-        copyText(state.fields.filter(f => f.value.trim()).map(f => `${f.labelEn}: ${f.value}`).join('\n'));
-      });
+      el('copyAllBtn').addEventListener('click', () => copyText(buildFormattedCopyAll(), el('copyAllBtn')));
       el('copyNumbersBtn').addEventListener('click', () => {
         copyText(state.fields.filter(f => f.category === 'num' && f.value.trim()).map(f => `${f.labelEn}: ${f.value}`).join('\n'));
       });
@@ -1101,7 +1374,7 @@
           'NID & Birth Certificate Data Extractor',
           'Document: ' + (state.docType === 'nid' ? 'NID Card' : 'Birth Certificate'),
           '------------------------------------------',
-          ...state.fields.map(f => `${f.labelEn} (${f.labelBn}): ${f.value || '(Not detected)'}`),
+          ...state.fields.map(f => `${f.labelEn} (${f.labelBn}): ${f.value || 'Not on card / N/A'}`),
           '',
           '--- Original OCR Output ---',
           state.rawOcrText || ''
@@ -1116,7 +1389,6 @@
       });
       el('printBtn').addEventListener('click', () => window.print());
 
-      // Live Camera API
       el('liveCamBtn').addEventListener('click', async () => {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           el('cameraInput').click();
@@ -1151,7 +1423,7 @@
           state.rotation = 0;
           el('previewSection').classList.remove('hidden');
           el('runOcrBtn').disabled = false;
-          drawPreview();
+          drawPreview(false);
         };
         img.src = c.toDataURL('image/png');
       });

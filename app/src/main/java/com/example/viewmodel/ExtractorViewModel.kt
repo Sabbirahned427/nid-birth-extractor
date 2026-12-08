@@ -51,6 +51,8 @@ class ExtractorViewModel : ViewModel() {
         _uiState.update {
             it.copy(
                 selectedDocType = docType,
+                extractedFields = DocumentParser.emptyFields(docType),
+                ocrResult = null,
                 errorMessage = null,
             )
         }
@@ -98,6 +100,7 @@ class ExtractorViewModel : ViewModel() {
             val preview = withContext(Dispatchers.Default) {
                 ImagePreprocessor.applyAdjustments(decoded, defaultAdj, forOcrExecution = false)
             }
+            val docType = _uiState.value.selectedDocType
             _uiState.update { current ->
                 current.originalBitmap?.recycle()
                 current.previewBitmap?.recycle()
@@ -107,7 +110,7 @@ class ExtractorViewModel : ViewModel() {
                     adjustments = defaultAdj,
                     isCropMode = false,
                     ocrResult = null,
-                    extractedFields = emptyList(),
+                    extractedFields = if (docType != null) DocumentParser.emptyFields(docType) else emptyList(),
                 )
             }
         }
@@ -250,18 +253,31 @@ class ExtractorViewModel : ViewModel() {
             if (current.previewBitmap !== current.originalBitmap) {
                 current.previewBitmap?.recycle()
             }
+            val nextDocType = if (keepDocType) current.selectedDocType else null
             ExtractorUiState(
-                selectedDocType = if (keepDocType) current.selectedDocType else null,
+                selectedDocType = nextDocType,
                 uiLanguage = current.uiLanguage,
                 ocrLanguage = current.ocrLanguage,
+                extractedFields = if (nextDocType != null) DocumentParser.emptyFields(nextDocType) else emptyList(),
             )
         }
     }
 
     fun buildCopyAllText(): String {
-        return _uiState.value.extractedFields
-            .filter { it.value.isNotBlank() }
-            .joinToString("\n") { "${it.labelEn}: ${it.value}" }
+        val state = _uiState.value
+        val nonBlank = state.extractedFields.filter { it.value.isNotBlank() }
+        if (nonBlank.isEmpty()) return ""
+        val docTitle = state.selectedDocType?.titleEn ?: "Document"
+        val sb = StringBuilder()
+        sb.appendLine("=== $docTitle ===")
+        nonBlank.groupBy { it.group }.forEach { (group, groupFields) ->
+            sb.appendLine()
+            sb.appendLine("[${group.titleEn}]")
+            groupFields.forEach { field ->
+                sb.appendLine("${field.labelEn}: ${field.value}")
+            }
+        }
+        return sb.toString().trim()
     }
 
     fun buildCopyNumbersText(): String {
