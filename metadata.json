@@ -1,0 +1,6 @@
+{
+  "name": "NID Extractor",
+  "description": "Local browser/on-device OCR extractor for Bangladesh NID cards and Birth Registration Certificates with Bengali and English support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

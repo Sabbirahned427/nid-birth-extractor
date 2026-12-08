@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>NID &amp; Birth Certificate Data Extractor</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --navy: #0f3d6e;
+      --navy-dark: #08284b;
+      --navy-soft: #e6eff8;
+      --green: #0e7c5b;
+      --green-soft: #e1f5ee;
+      --bg: #ffffff;
+      --surface: #f7f9fc;
+      --border: #d0d9e4;
+      --text: #0f172a;
+      --muted: #475569;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Bengali", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255,255,255,0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--navy), var(--green));
+      color: #fff; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 1.05rem; color: var(--navy); }
+    .brand small { display: block; color: var(--green); font-weight: 600; font-size: 0.75rem; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 16px; }
+    .hero {
+      background: linear-gradient(135deg, var(--navy-dark), var(--navy), var(--green));
+      color: #fff;
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .hero .pill {
+      display: inline-block;
+      background: rgba(255,255,255,0.16);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+    .hero h2 { margin: 0 0 8px; font-size: 1.5rem; }
+    .hero p { margin: 0; opacity: 0.92; font-size: 0.95rem; }
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .doc-card {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+    }
+    .doc-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(15,61,110,0.08); }
+    .doc-card.nid { border-color: rgba(15,61,110,0.3); }
+    .doc-card.nid:hover { border-color: var(--navy); }
+    .doc-card.birth { border-color: rgba(14,124,91,0.3); }
+    .doc-card.birth:hover { border-color: var(--green); }
+    .doc-icon-row { display: flex; justify-content: space-between; align-items: center; }
+    .doc-icon {
+      width: 54px; height: 54px; border-radius: 14px;
+      display: grid; place-items: center;
+    }
+    .nid .doc-icon { background: var(--navy-soft); color: var(--navy); }
+    .birth .doc-icon { background: var(--green-soft); color: var(--green); }
+    .badge {
+      padding: 5px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+    }
+    .nid .badge { background: var(--navy-soft); color: var(--navy); }
+    .birth .badge { background: var(--green-soft); color: var(--green); }
+    .doc-card h3 { margin: 0; font-size: 1.2rem; }
+    .nid h3 { color: var(--navy); }
+    .birth h3 { color: var(--green); }
+    .doc-card .bn-sub { font-weight: 600; color: var(--text); font-size: 1rem; }
+    .doc-card p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 44px; padding: 10px 16px; border-radius: 10px;
+      border: 1px solid transparent; font-weight: 600; font-size: 0.9rem;
+      cursor: pointer; transition: opacity 0.15s, background 0.15s;
+      text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--navy); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
+    .btn-outline.active { background: var(--navy-soft); border-color: var(--navy); color: var(--navy); }
+    .btn-danger { background: #fff; border-color: #fca5a5; color: var(--red); }
+    .btn-sm { min-height: 38px; padding: 6px 12px; font-size: 0.82rem; }
+    .banner {
+      border-radius: 12px; padding: 12px 14px; font-size: 0.86rem;
+      display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px;
+    }
+    .banner-privacy { background: var(--green-soft); color: #064834; }
+    .banner-warn { background: var(--amber-bg); color: var(--amber); }
+    .banner-error { background: var(--red-bg); color: var(--red); }
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 900px) {
+      .workspace-grid { grid-template-columns: 46% 1fr; align-items: start; }
+    }
+    .panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel h3 { margin: 0; color: var(--navy); font-size: 1.05rem; }
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      padding: 20px;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .drop-zone.dragover { border-color: var(--green); background: var(--green-soft); }
+    .preview-wrap {
+      position: relative;
+      background: #0f172a;
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 200px;
+      max-height: 380px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    .preview-wrap canvas { max-width: 100%; max-height: 360px; transform-origin: center center; }
+    .crop-box {
+      position: absolute;
+      border: 2px solid #10b981;
+      box-shadow: 0 0 0 9999px rgba(0,0,0,0.45);
+      cursor: move;
+      display: none;
+    }
+    .crop-handle {
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; border: 3px solid #10b981;
+      position: absolute;
+    }
+    .crop-handle.br { right: -8px; bottom: -8px; cursor: nwse-resize; }
+    .crop-handle.tl { left: -8px; top: -8px; cursor: nwse-resize; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .slider-box {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .slider-item label {
+      display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 600;
+    }
+    .slider-item input[type="range"] { width: 100%; accent-color: var(--navy); }
+    .progress-wrap { display: none; flex-direction: column; gap: 6px; }
+    .progress-bar-bg {
+      height: 10px; background: var(--surface); border-radius: 999px; overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-bar-fill {
+      height: 100%; width: 0%; background: var(--green); transition: width 0.2s;
+    }
+    .field-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field-card.low-conf { border-color: var(--amber); }
+    .field-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .field-label { font-size: 0.85rem; font-weight: 700; color: var(--navy); }
+    .low-conf-badge {
+      background: var(--amber-bg); color: var(--amber);
+      font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    }
+    .field-input-row { display: flex; gap: 8px; align-items: stretch; }
+    .field-input-row input, .field-input-row textarea {
+      flex: 1; min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: #fff;
+    }
+    .field-input-row input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .orig-ocr-note { font-size: 0.76rem; color: var(--muted); }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 16px; max-width: 640px; width: 100%;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px; max-height: 85vh;
+    }
+    .modal pre {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; overflow: auto; max-height: 360px; margin: 0; white-space: pre-wrap; font-size: 0.84rem;
+    }
+    .hidden { display: none !important; }
+    @media print {
+      header, .no-print { display: none !important; }
+      .workspace-grid { grid-template-columns: 1fr !important; }
+      .panel { border: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h3M7 14h6M15 10h2"/>
+          </svg>
+        </div>
+        <div>
+          <h1 id="headerTitle">NID &amp; Birth Certificate Data Extractor</h1>
+          <small>100% Browser OCR (Tesseract.js) • Zero Server Upload</small>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="backBtn" class="btn btn-outline btn-sm hidden" type="button">← Dashboard</button>
+        <button id="uiLangBtn" class="btn btn-outline btn-sm" type="button">BN + EN</button>
+        <button id="topResetBtn" class="btn btn-danger btn-sm hidden" type="button">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- DASHBOARD VIEW -->
+    <section id="dashboardView">
+      <div class="hero">
+        <span class="pill">BANGLADESH DOCUMENT OCR ASSISTANT</span>
+        <h2>NID &amp; Birth Certificate Data Extractor</h2>
+        <p>Extract fields locally in your browser with Bengali &amp; English OCR, automatic বাংলা → English numeral conversion, image cropping/enhancement, and one-tap copy.</p>
+      </div>
+
+      <div class="dashboard-grid">
+        <button class="doc-card nid" id="openNidBtn" type="button">
+          <div class="doc-icon-row">
+            <div class="doc-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2.2"/><path d="M13 10h6M13 14h4"/>
+              </svg>
+            </div>
+            <span class="badge">10 Fields • Old &amp; Smart NID</span>
+          </div>
+          <h3>NID CARD EXTRACTOR</h3>
+          <div class="bn-sub">জাতীয় পরিচয়পত্র তথ্য উত্তোলন</div>
+          <p>Extract Bangla &amp; English names, parents' names, Date of Birth, NID Number, Blood Group, and Address from front or back photos.</p>
+        </button>
+
+        <button class="doc-card birth" id="openBirthBtn" type="button">
+          <div class="doc-icon-row">
+            <div class="doc-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>
+              </svg>
+            </div>
+            <span class="badge">14 Fields • 17-Digit BRN</span>
+          </div>
+          <h3>BIRTH CERTIFICATE EXTRACTOR</h3>
+          <div class="bn-sub">জন্ম নিবন্ধন সনদ তথ্য উত্তোলন</div>
+          <p>Supports Bangla, English &amp; Bilingual birth certificates. Extracts Registration No, 17-digit BRN, Parents' BRN, Birthplace, Address &amp; Issuing Office.</p>
+        </button>
+      </div>
+
+      <div class="banner banner-privacy">
+        <strong>Privacy Guarantee:</strong> All OCR runs strictly inside your browser using Tesseract.js. Document photos and extracted details are never uploaded to any server, never sent to any AI/LLM API, and never stored in localStorage, sessionStorage, or IndexedDB.
+      </div>
+      <div class="banner banner-warn">
+        <strong>Important Notice:</strong> This is a personal data extraction assistant, not an official government verification service. OCR can make mistakes — always verify every field against the original document.
+      </div>
+    </section>
+
+    <!-- EXTRACTOR VIEW -->
+    <section id="extractorView" class="hidden">
+      <div id="errorBanner" class="banner banner-error hidden"></div>
+
+      <div class="workspace-grid">
+        <!-- LEFT: IMAGE UPLOAD & PREPROCESSING -->
+        <div class="panel no-print">
+          <h3 id="workspaceDocTitle">1. Upload &amp; Prepare Image</h3>
+
+          <div class="drop-zone" id="dropZone">
+            <p style="margin:0 0 10px;font-weight:600;">Drag &amp; drop JPG, JPEG, PNG or WEBP here</p>
+            <div class="controls-row" style="justify-content:center;">
+              <label class="btn btn-primary" for="fileInput">Choose Image</label>
+              <input id="fileInput" type="file" accept="image/jpeg,image/jpg,image/png,image/webp" class="hidden" />
+              <label class="btn btn-outline" for="cameraInput">Camera Capture</label>
+              <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+              <button id="liveCamBtn" class="btn btn-outline" type="button">Live Camera</button>
+            </div>
+          </div>
+
+          <div id="previewSection" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+            <div class="preview-wrap" id="previewWrap">
+              <canvas id="previewCanvas"></canvas>
+              <div class="crop-box" id="cropBox">
+                <div class="crop-handle tl" data-handle="tl"></div>
+                <div class="crop-handle br" data-handle="br"></div>
+              </div>
+            </div>
+
+            <div class="controls-row">
+              <button id="rotateLeftBtn" class="btn btn-outline btn-sm" type="button">↺ -90°</button>
+              <button id="rotateRightBtn" class="btn btn-outline btn-sm" type="button">↻ +90°</button>
+              <button id="toggleCropBtn" class="btn btn-outline btn-sm" type="button">Crop</button>
+              <button id="applyCropBtn" class="btn btn-green btn-sm hidden" type="button">Apply Crop</button>
+              <button id="zoomOutBtn" class="btn btn-outline btn-sm" type="button">Zoom -</button>
+              <button id="zoomInBtn" class="btn btn-outline btn-sm" type="button">Zoom +</button>
+              <button id="resetImgBtn" class="btn btn-outline btn-sm" type="button">Reset Image</button>
+            </div>
+
+            <div class="slider-box">
+              <label style="display:flex;align-items:center;justify-content:space-between;font-size:0.86rem;font-weight:700;">
+                <span>Auto-Enhance for Low-Res OCR (Grayscale + Upscale)</span>
+                <input id="enhanceToggle" type="checkbox" checked />
+              </label>
+              <div class="slider-item">
+                <label><span>Brightness</span><span id="brightnessVal">0</span></label>
+                <input id="brightnessSlider" type="range" min="-80" max="80" value="0" />
+              </div>
+              <div class="slider-item">
+                <label><span>Contrast</span><span id="contrastVal">115%</span></label>
+                <input id="contrastSlider" type="range" min="60" max="220" value="115" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:0.85rem;font-weight:700;margin-bottom:6px;">OCR Language Mode</div>
+            <div class="controls-row" id="ocrLangButtons">
+              <button class="btn btn-outline btn-sm active" data-lang="ben+eng" type="button">Bangla + English</button>
+              <button class="btn btn-outline btn-sm" data-lang="ben" type="button">Bangla</button>
+              <button class="btn btn-outline btn-sm" data-lang="eng" type="button">English</button>
+            </div>
+          </div>
+
+          <button id="runOcrBtn" class="btn btn-green" type="button" disabled>Extract Information (Local OCR)</button>
+
+          <div class="progress-wrap" id="progressWrap">
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:0.82rem;color:var(--muted);">
+              <span id="progressText">Preparing...</span>
+              <span id="progressPct">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: EXTRACTED FIELDS & COPY TOOLS -->
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <h3>2. Extracted Fields (Editable)</h3>
+              <small id="ocrConfLabel" style="color:var(--muted);">Run OCR to populate fields. You can edit any field manually.</small>
+            </div>
+            <button id="viewRawBtn" class="btn btn-outline btn-sm no-print hidden" type="button">Original OCR Output</button>
+          </div>
+
+          <div class="controls-row no-print">
+            <button id="copyAllBtn" class="btn btn-primary btn-sm" type="button">Copy All Fields</button>
+            <button id="copyNumbersBtn" class="btn btn-outline btn-sm" type="button">Copy Numbers Only</button>
+            <button id="copyEnBtn" class="btn btn-outline btn-sm" type="button">Copy English Text</button>
+            <button id="copyBnBtn" class="btn btn-outline btn-sm" type="button">Copy Bangla Text</button>
+            <button id="downloadTxtBtn" class="btn btn-outline btn-sm" type="button">Download TXT</button>
+            <button id="printBtn" class="btn btn-outline btn-sm" type="button">Print</button>
+            <button id="clearAllBtn" class="btn btn-danger btn-sm" type="button">Reset / Clear All</button>
+          </div>
+
+          <div id="fieldsContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;" class="no-print">
+        <div class="banner banner-privacy">
+          <strong>Local Memory Only:</strong> Zero analytics, zero cookies, zero storage. Pressing Reset clears the image and extracted values from RAM.
+        </div>
+        <div class="banner banner-warn">
+          <strong>Verification Reminder:</strong> Not an official government verification tool. Always verify extracted numbers and spellings against the original document.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- RAW OCR MODAL -->
+  <div id="rawModal" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;color:var(--navy);">Original OCR Output</h3>
+        <button id="closeRawBtn" class="btn btn-outline btn-sm" type="button">Close</button>
+      </div>
+      <pre id="rawOcrPre"></pre>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button id="copyRawBtn" class="btn btn-primary btn-sm" type="button">Copy Raw OCR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE CAMERA MODAL -->
+  <div id="camModal" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;color:var(--navy);">Capture Document Photo</h3>
+        <button id="closeCamBtn" class="btn btn-outline btn-sm" type="button">Cancel</button>
+      </div>
+      <video id="camVideo" autoplay playsinline style="width:100%;border-radius:10px;background:#000;max-height:360px;"></video>
+      <button id="snapCamBtn" class="btn btn-green" type="button">Capture Photo</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Copied Successfully</div>
+
+  <script>
+    (() => {
+      const BN_DIGITS = { '০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9' };
+      const BN_MONTHS = {
+        'জানুয়ারি':'Jan','জানুয়ারি':'Jan','জানুয়ারী':'Jan','জানুয়ারী':'Jan',
+        'ফেব্রুয়ারি':'Feb','ফেব্রুয়ারি':'Feb','মার্চ':'Mar','এপ্রিল':'Apr',
+        'মে':'May','জুন':'Jun','জুলাই':'Jul','আগস্ট':'Aug','আগষ্ট':'Aug',
+        'সেপ্টেম্বর':'Sep','অক্টোবর':'Oct','নভেম্বর':'Nov','ডিসেম্বর':'Dec'
+      };
+
+      const state = {
+        docType: null, // 'nid' | 'birth'
+        uiLang: 'bilingual', // 'bilingual' | 'en' | 'bn'
+        ocrLang: 'ben+eng',
+        sourceImage: null,
+        rotation: 0,
+        brightness: 0,
+        contrast: 115,
+        enhance: true,
+        zoom: 1,
+        cropRect: { x: 0.05, y: 0.05, w: 0.9, h: 0.9 },
+        cropMode: false,
+        rawOcrText: '',
+        meanConf: 0,
+        fields: [],
+        worker: null,
+        workerLang: null,
+        stream: null
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      function showToast(msg) {
+        const t = el('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+      }
+
+      function showError(msg) {
+        const b = el('errorBanner');
+        if (!msg) { b.classList.add('hidden'); b.textContent = ''; return; }
+        b.textContent = msg;
+        b.classList.remove('hidden');
+      }
+
+      function convertBnDigits(str) {
+        return (str || '').replace(/[০-৯]/g, (d) => BN_DIGITS[d] || d);
+      }
+
+      function extractDigitsOnly(str) {
+        return convertBnDigits(str).replace(/[^0-9]/g, '');
+      }
+
+      function normalizeDate(str) {
+        let s = convertBnDigits(str || '').trim();
+        for (const [bn, en] of Object.entries(BN_MONTHS)) {
+          s = s.replaceAll(bn, en);
+        }
+        return s.replace(/\s+/g, ' ').trim();
+      }
+
+      function hasBangla(str) { return /[\u0980-\u09FF]/.test(str || ''); }
+      function hasEnglish(str) { return /[A-Za-z]/.test(str || ''); }
+
+      function copyText(text) {
+        if (!text || !text.trim()) { showToast('Nothing to copy'); return; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Copied Successfully')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Copied Successfully');
+      }
+
+      function openExtractor(type) {
+        state.docType = type;
+        el('dashboardView').classList.add('hidden');
+        el('extractorView').classList.remove('hidden');
+        el('backBtn').classList.remove('hidden');
+        el('topResetBtn').classList.remove('hidden');
+        el('workspaceDocTitle').textContent = type === 'nid'
+          ? '1. Upload NID Card Photo (Front / Back)'
+          : '1. Upload Birth Registration Certificate';
+        initEmptyFields();
+        renderFields();
+      }
+
+      function backToDashboard() {
+        resetAll(false);
+        el('extractorView').classList.add('hidden');
+        el('dashboardView').classList.remove('hidden');
+        el('backBtn').classList.add('hidden');
+        el('topResetBtn').classList.add('hidden');
+      }
+
+      function initEmptyFields() {
+        if (state.docType === 'nid') {
+          state.fields = [
+            { key:'name_bn', labelEn:"Name (Bangla)", labelBn:"নাম (বাংলা)", category:'bn', value:'', raw:'', conf:null },
+            { key:'name_en', labelEn:"Name (English)", labelBn:"নাম (ইংরেজি)", category:'en', value:'', raw:'', conf:null },
+            { key:'father_bn', labelEn:"Father's Name (Bangla)", labelBn:"পিতার নাম (বাংলা)", category:'bn', value:'', raw:'', conf:null },
+            { key:'father_en', labelEn:"Father's Name (English)", labelBn:"পিতার নাম (ইংরেজি)", category:'en', value:'', raw:'', conf:null },
+            { key:'mother_bn', labelEn:"Mother's Name (Bangla)", labelBn:"মাতার নাম (বাংলা)", category:'bn', value:'', raw:'', conf:null },
+            { key:'mother_en', labelEn:"Mother's Name (English)", labelBn:"মাতার নাম (ইংরেজি)", category:'en', value:'', raw:'', conf:null },
+            { key:'dob', labelEn:"Date of Birth", labelBn:"জন্ম তারিখ", category:'num', value:'', raw:'', conf:null },
+            { key:'nid_number', labelEn:"NID Number", labelBn:"এনআইডি নম্বর", category:'num', value:'', raw:'', conf:null },
+            { key:'blood_group', labelEn:"Blood Group", labelBn:"রক্তের গ্রুপ", category:'mix', value:'', raw:'', conf:null },
+            { key:'address', labelEn:"Address", labelBn:"ঠিকানা", category:'bn', multiline:true, value:'', raw:'', conf:null }
+          ];
+        } else {
+          state.fields = [
+            { key:'reg_number', labelEn:"Registration Number", labelBn:"নিবন্ধন নম্বর", category:'num', value:'', raw:'', conf:null },
+            { key:'birth_reg_number', labelEn:"Birth Registration Number (17 digits)", labelBn:"জন্ম নিবন্ধন নম্বর", category:'num', value:'', raw:'', conf:null },
+            { key:'name_bn', labelEn:"Name (Bangla)", labelBn:"নাম (বাংলা)", category:'bn', value:'', raw:'', conf:null },
+            { key:'name_en', labelEn:"Name (English)", labelBn:"নাম (ইংরেজি)", category:'en', value:'', raw:'', conf:null },
+            { key:'dob', labelEn:"Date of Birth", labelBn:"জন্ম তারিখ", category:'num', value:'', raw:'', conf:null },
+            { key:'gender', labelEn:"Gender", labelBn:"লিঙ্গ", category:'mix', value:'', raw:'', conf:null },
+            { key:'father_name', labelEn:"Father's Name", labelBn:"পিতার নাম", category:'mix', value:'', raw:'', conf:null },
+            { key:'father_brn', labelEn:"Father's Birth Registration Number", labelBn:"পিতার জন্ম নিবন্ধন নম্বর", category:'num', value:'', raw:'', conf:null },
+            { key:'mother_name', labelEn:"Mother's Name", labelBn:"মাতার নাম", category:'mix', value:'', raw:'', conf:null },
+            { key:'mother_brn', labelEn:"Mother's Birth Registration Number", labelBn:"মাতার জন্ম নিবন্ধন নম্বর", category:'num', value:'', raw:'', conf:null },
+            { key:'birthplace', labelEn:"Birthplace", labelBn:"জন্মস্থান", category:'mix', multiline:true, value:'', raw:'', conf:null },
+            { key:'permanent_address', labelEn:"Permanent Address", labelBn:"স্থায়ী ঠিকানা", category:'mix', multiline:true, value:'', raw:'', conf:null },
+            { key:'reg_date', labelEn:"Registration Date", labelBn:"নিবন্ধনের তারিখ", category:'num', value:'', raw:'', conf:null },
+            { key:'issuing_office', labelEn:"Issuing Office", labelBn:"ইস্যুকারী অফিস", category:'mix', multiline:true, value:'', raw:'', conf:null }
+          ];
+        }
+      }
+
+      function renderFields() {
+        const container = el('fieldsContainer');
+        container.innerHTML = '';
+        state.fields.forEach((f) => {
+          const lowConf = f.value && f.conf !== null && f.conf < 72;
+          const card = document.createElement('div');
+          card.className = 'field-card' + (lowConf ? ' low-conf' : '');
+
+          const labelText = state.uiLang === 'en' ? f.labelEn
+            : state.uiLang === 'bn' ? f.labelBn
+            : `${f.labelEn} • ${f.labelBn}`;
+
+          const header = document.createElement('div');
+          header.className = 'field-header';
+          const lbl = document.createElement('span');
+          lbl.className = 'field-label';
+          lbl.textContent = labelText;
+          header.appendChild(lbl);
+
+          if (lowConf) {
+            const badge = document.createElement('span');
+            badge.className = 'low-conf-badge';
+            badge.textContent = `Low confidence (${Math.round(f.conf)}%) — verify`;
+            header.appendChild(badge);
+          }
+
+          const row = document.createElement('div');
+          row.className = 'field-input-row';
+          const input = f.multiline ? document.createElement('textarea') : document.createElement('input');
+          if (!f.multiline) input.type = 'text';
+          else input.rows = 2;
+          if (f.category === 'num') input.className = 'mono';
+          input.value = f.value;
+          input.placeholder = 'Not detected (edit manually if needed)';
+          input.addEventListener('input', (e) => {
+            f.value = e.target.value;
+            f.conf = 100;
+            card.classList.remove('low-conf');
+          });
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'btn btn-outline btn-sm';
+          copyBtn.textContent = 'Copy';
+          copyBtn.addEventListener('click', () => copyText(f.value));
+
+          row.appendChild(input);
+          row.appendChild(copyBtn);
+          card.appendChild(header);
+          card.appendChild(row);
+
+          if (f.raw && f.raw !== f.value) {
+            const note = document.createElement('div');
+            note.className = 'orig-ocr-note';
+            note.textContent = `Original OCR: ${f.raw}`;
+            card.appendChild(note);
+          }
+          container.appendChild(card);
+        });
+      }
+
+      // Image Loading & Canvas Preprocessing
+      function loadImageFile(file) {
+        if (!file) return;
+        const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+        if (file.type && !validTypes.includes(file.type.toLowerCase()) && !file.type.startsWith('image/')) {
+          showError('Unsupported format. Please upload JPG, JPEG, PNG or WEBP.');
+          return;
+        }
+        showError('');
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            state.sourceImage = img;
+            state.rotation = 0;
+            state.brightness = 0;
+            state.contrast = 115;
+            state.zoom = 1;
+            state.cropMode = false;
+            el('brightnessSlider').value = 0;
+            el('contrastSlider').value = 115;
+            el('brightnessVal').textContent = '0';
+            el('contrastVal').textContent = '115%';
+            el('previewSection').classList.remove('hidden');
+            el('runOcrBtn').disabled = false;
+            drawPreview();
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function drawPreview(forOcr = false) {
+        const img = state.sourceImage;
+        if (!img) return null;
+        const canvas = forOcr ? document.createElement('canvas') : el('previewCanvas');
+        const ctx = canvas.getContext('2d');
+        const rad = (state.rotation * Math.PI) / 180;
+        const swap = state.rotation % 180 !== 0;
+        let w = swap ? img.height : img.width;
+        let h = swap ? img.width : img.height;
+
+        if (forOcr && state.enhance && w < 1500) {
+          const scale = Math.min(2.5, 1500 / w);
+          w = Math.round(w * scale);
+          h = Math.round(h * scale);
+        } else if (!forOcr && w > 1400) {
+          const scale = 1400 / w;
+          w = Math.round(w * scale);
+          h = Math.round(h * scale);
+        }
+
+        canvas.width = w;
+        canvas.height = h;
+        ctx.save();
+        const bPct = 100 + Number(state.brightness);
+        const cPct = Number(state.contrast);
+        ctx.filter = `brightness(${bPct}%) contrast(${cPct}%)${state.enhance ? ' grayscale(100%)' : ''}`;
+        ctx.translate(w / 2, h / 2);
+        ctx.rotate(rad);
+        const drawW = swap ? h : w;
+        const drawH = swap ? w : h;
+        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.restore();
+
+        if (!forOcr) {
+          canvas.style.transform = `scale(${state.zoom})`;
+        }
+        return canvas;
+      }
+
+      function applyCurrentCrop() {
+        const fullCanvas = drawPreview(true);
+        if (!fullCanvas) return;
+        const box = el('cropBox');
+        const wrap = el('previewCanvas').getBoundingClientRect();
+        const boxRect = box.getBoundingClientRect();
+        if (wrap.width <= 0 || wrap.height <= 0) return;
+
+        const rx = Math.max(0, (boxRect.left - wrap.left) / wrap.width);
+        const ry = Math.max(0, (boxRect.top - wrap.top) / wrap.height);
+        const rw = Math.min(1 - rx, boxRect.width / wrap.width);
+        const rh = Math.min(1 - ry, boxRect.height / wrap.height);
+
+        const sx = Math.round(rx * fullCanvas.width);
+        const sy = Math.round(ry * fullCanvas.height);
+        const sw = Math.max(20, Math.round(rw * fullCanvas.width));
+        const sh = Math.max(20, Math.round(rh * fullCanvas.height));
+
+        const cropped = document.createElement('canvas');
+        cropped.width = sw;
+        cropped.height = sh;
+        cropped.getContext('2d').drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+        const newImg = new Image();
+        newImg.onload = () => {
+          state.sourceImage = newImg;
+          state.rotation = 0;
+          state.cropMode = false;
+          el('cropBox').style.display = 'none';
+          el('applyCropBtn').classList.add('hidden');
+          el('toggleCropBtn').textContent = 'Crop';
+          drawPreview();
+        };
+        newImg.src = cropped.toDataURL('image/png');
+      }
+
+      // Extraction Parser
+      function parseOcr(lines, meanConf) {
+        const clean = lines.map(l => ({ text: l.text.trim(), conf: l.confidence })).filter(l => l.text);
+        const used = new Set();
+
+        const containsLbl = (line, lbl) => line.replace(/ঃ/g, ':').toLowerCase().includes(lbl.replace(/ঃ/g, ':').toLowerCase());
+        const stripLbl = (line, lbl) => {
+          const i = line.toLowerCase().indexOf(lbl.toLowerCase());
+          if (i < 0) return line.trim();
+          return line.slice(i + lbl.length).replace(/^[\s:ঃ\-.;]+/, '').trim();
+        };
+        const findLabeled = (labels, opts = {}) => {
+          for (let i = 0; i < clean.length; i++) {
+            if (used.has(i)) continue;
+            const lbl = labels.find(l => containsLbl(clean[i].text, l));
+            if (!lbl) continue;
+            let val = stripLbl(clean[i].text, lbl);
+            const checkScript = (s) => (!opts.bn || hasBangla(s)) && (!opts.en || hasEnglish(s));
+            if (val && checkScript(val)) {
+              used.add(i);
+              return { val, raw: val, conf: clean[i].conf };
+            }
+            if (i + 1 < clean.length && !used.has(i + 1)) {
+              const nxt = clean[i + 1].text;
+              if (nxt && checkScript(nxt)) {
+                used.add(i); used.add(i + 1);
+                return { val: nxt, raw: nxt, conf: (clean[i].conf + clean[i + 1].conf) / 2 };
+              }
+            }
+          }
+          return null;
+        };
+        const findDob = () => {
+          const m = findLabeled(['জন্ম তারিখ', 'Date of Birth', 'DOB']);
+          if (m && /[0-9০-৯]/.test(m.val)) return m;
+          const rx = /([0-9০-৯]{1,2}\s*[-/. ]\s*(?:[0-9০-৯]{1,2}|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|জানুয়ারি|জানুয়ারি|ফেব্রুয়ারি|মার্চ|এপ্রিল|মে|জুন|জুলাই|আগস্ট|আগষ্ট|সেপ্টেম্বর|অক্টোবর|নভেম্বর|ডিসেম্বর)\s*[-/. ]\s*[0-9০-৯]{4})/i;
+          for (let i = 0; i < clean.length; i++) {
+            if (used.has(i)) continue;
+            const hit = clean[i].text.match(rx);
+            if (hit) { used.add(i); return { val: hit[1], raw: hit[1], conf: clean[i].conf }; }
+          }
+          return null;
+        };
+
+        const setField = (key, matched, mode = 'text') => {
+          const f = state.fields.find(x => x.key === key);
+          if (!f) return;
+          if (!matched) { f.value = ''; f.raw = ''; f.conf = null; return; }
+          f.raw = matched.raw;
+          f.conf = matched.conf;
+          if (mode === 'num') {
+            const d = extractDigitsOnly(matched.raw);
+            f.value = d || convertBnDigits(matched.raw);
+          } else if (mode === 'date') {
+            f.value = normalizeDate(matched.raw);
+          } else {
+            f.value = matched.val;
+          }
+        };
+
+        if (state.docType === 'nid') {
+          setField('name_bn', findLabeled(['নাম', 'নামঃ', 'নাম:'], { bn: true }));
+          setField('name_en', findLabeled(['Name', 'NAME'], { en: true }));
+          setField('father_bn', findLabeled(['পিতার নাম', 'পিতা', 'পিতাঃ', 'স্বামী'], { bn: true }));
+          setField('father_en', findLabeled(["Father's Name", 'Father Name', 'Father'], { en: true }));
+          setField('mother_bn', findLabeled(['মাতার নাম', 'মাতা', 'মাতাঃ'], { bn: true }));
+          setField('mother_en', findLabeled(["Mother's Name", 'Mother Name', 'Mother'], { en: true }));
+          setField('dob', findDob(), 'date');
+
+          let nidM = findLabeled(['NID No', 'ID NO', 'National ID', 'এনআইডি', 'আইডি নং']);
+          if (!nidM || extractDigitsOnly(nidM.raw).length < 10) {
+            for (let i = 0; i < clean.length; i++) {
+              const d = extractDigitsOnly(clean[i].text);
+              if (d.length === 10 || d.length === 13 || d.length === 17) {
+                nidM = { val: d, raw: clean[i].text, conf: clean[i].conf };
+                break;
+              }
+            }
+          }
+          setField('nid_number', nidM, 'num');
+
+          const bgLine = clean.find(l => /\b(AB|A|B|O)\s*([+-]|ve\b|positive\b|negative\b)(?=$|[\s,.;])/i.test(l.text));
+          if (bgLine) {
+            const bm = bgLine.text.match(/\b(AB|A|B|O)\s*([+-]|ve\b|positive\b|negative\b)(?=$|[\s,.;])/i);
+            const sign = /-|negative/i.test(bm[2]) ? '-' : '+';
+            setField('blood_group', { val: bm[1].toUpperCase() + sign, raw: bm[0], conf: bgLine.conf });
+          } else setField('blood_group', null);
+
+          setField('address', findLabeled(['ঠিকানা', 'Address', 'বাসা/হোল্ডিং']));
+        } else {
+          const brnLabeled = findLabeled(['জন্ম নিবন্ধন নম্বর', 'Birth Registration Number', 'Birth Registration No', 'BRN']);
+          let brn = brnLabeled;
+          if (!brn || extractDigitsOnly(brn.raw).length < 10) {
+            const hit = clean.find(l => extractDigitsOnly(l.text).length === 17);
+            if (hit) brn = { val: extractDigitsOnly(hit.text), raw: hit.text, conf: hit.conf };
+          }
+          setField('birth_reg_number', brn, 'num');
+          setField('reg_number', findLabeled(['নিবন্ধন নম্বর', 'নিবন্ধন নং', 'Registration Number', 'Registration No', 'Reg No']), 'num');
+          setField('name_bn', findLabeled(['নিবন্ধিত ব্যক্তির নাম', 'শিশুর নাম', 'নাম', 'নামঃ'], { bn: true }));
+          setField('name_en', findLabeled(["Registered Person's Name", "Child's Name", 'Name'], { en: true }));
+          setField('dob', findDob(), 'date');
+          setField('gender', findLabeled(['লিঙ্গ', 'Gender', 'Sex']));
+          setField('father_brn', findLabeled(["পিতার জন্ম নিবন্ধন নম্বর", "Father's Birth Registration Number", "Father Birth Registration"]), 'num');
+          setField('father_name', findLabeled(['পিতার নাম', 'পিতা', "Father's Name", 'Father Name']));
+          setField('mother_brn', findLabeled(["মাতার জন্ম নিবন্ধন নম্বর", "Mother's Birth Registration Number", "Mother Birth Registration"]), 'num');
+          setField('mother_name', findLabeled(['মাতার নাম', 'মাতা', "Mother's Name", 'Mother Name']));
+          setField('birthplace', findLabeled(['জন্মস্থান', 'Place of Birth', 'Birthplace']));
+          setField('permanent_address', findLabeled(['স্থায়ী ঠিকানা', 'Permanent Address']));
+          setField('reg_date', findLabeled(['নিবন্ধনের তারিখ', 'Date of Registration', 'Registration Date']), 'date');
+          setField('issuing_office', findLabeled(['নিবন্ধক কার্যালয়', 'ইস্যুকারী অফিস', 'Issuing Office', 'Office of the Registrar']));
+        }
+
+        el('ocrConfLabel').textContent = `Mean OCR confidence: ${Math.round(meanConf)}% • Verify every field`;
+        el('viewRawBtn').classList.remove('hidden');
+        renderFields();
+      }
+
+      async function runOcr() {
+        const canvas = drawPreview(true);
+        if (!canvas) { showError('Upload an image first.'); return; }
+        if (typeof Tesseract === 'undefined') {
+          showError('Tesseract.js failed to load from CDN. Check internet connection and reload.');
+          return;
+        }
+        showError('');
+        el('runOcrBtn').disabled = true;
+        el('progressWrap').style.display = 'flex';
+        el('progressFill').style.width = '5%';
+        el('progressText').textContent = 'Initializing local OCR...';
+        el('progressPct').textContent = '5%';
+
+        try {
+          if (!state.worker || state.workerLang !== state.ocrLang) {
+            if (state.worker) { try { await state.worker.terminate(); } catch(_) {} }
+            state.worker = await Tesseract.createWorker(state.ocrLang, 1, {
+              cacheMethod: 'none',
+              logger: (m) => {
+                if (!m) return;
+                const pct = typeof m.progress === 'number' ? Math.round(m.progress * 100) : 0;
+                el('progressFill').style.width = pct + '%';
+                el('progressText').textContent = m.status || 'Processing...';
+                el('progressPct').textContent = pct + '%';
+              }
+            });
+            state.workerLang = state.ocrLang;
+          }
+          const { data } = await state.worker.recognize(canvas.toDataURL('image/png'));
+          state.rawOcrText = data.text || '';
+          state.meanConf = data.confidence || 0;
+          el('rawOcrPre').textContent = state.rawOcrText || '(No text detected)';
+          parseOcr(data.lines || [], state.meanConf);
+        } catch (err) {
+          showError('OCR failed: ' + (err && err.message ? err.message : String(err)));
+        } finally {
+          el('runOcrBtn').disabled = false;
+          el('progressWrap').style.display = 'none';
+        }
+      }
+
+      function resetAll(keepDoc = true) {
+        state.sourceImage = null;
+        state.rawOcrText = '';
+        state.meanConf = 0;
+        state.cropMode = false;
+        el('fileInput').value = '';
+        el('cameraInput').value = '';
+        el('previewSection').classList.add('hidden');
+        el('viewRawBtn').classList.add('hidden');
+        el('runOcrBtn').disabled = true;
+        el('ocrConfLabel').textContent = 'Run OCR to populate fields. You can edit any field manually.';
+        showError('');
+        if (keepDoc && state.docType) { initEmptyFields(); renderFields(); }
+      }
+
+      // Wire events
+      el('openNidBtn').addEventListener('click', () => openExtractor('nid'));
+      el('openBirthBtn').addEventListener('click', () => openExtractor('birth'));
+      el('backBtn').addEventListener('click', backToDashboard);
+      el('topResetBtn').addEventListener('click', () => resetAll(true));
+      el('clearAllBtn').addEventListener('click', () => resetAll(true));
+
+      el('uiLangBtn').addEventListener('click', () => {
+        state.uiLang = state.uiLang === 'bilingual' ? 'en' : state.uiLang === 'en' ? 'bn' : 'bilingual';
+        el('uiLangBtn').textContent = state.uiLang === 'bilingual' ? 'BN + EN' : state.uiLang === 'en' ? 'English' : 'বাংলা';
+        if (state.docType) renderFields();
+      });
+
+      el('fileInput').addEventListener('change', (e) => loadImageFile(e.target.files[0]));
+      el('cameraInput').addEventListener('change', (e) => loadImageFile(e.target.files[0]));
+
+      const dz = el('dropZone');
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) loadImageFile(e.dataTransfer.files[0]);
+      });
+
+      el('rotateLeftBtn').addEventListener('click', () => { state.rotation = (state.rotation + 270) % 360; drawPreview(); });
+      el('rotateRightBtn').addEventListener('click', () => { state.rotation = (state.rotation + 90) % 360; drawPreview(); });
+      el('zoomInBtn').addEventListener('click', () => { state.zoom = Math.min(3.5, state.zoom + 0.3); drawPreview(); });
+      el('zoomOutBtn').addEventListener('click', () => { state.zoom = Math.max(1, state.zoom - 0.3); drawPreview(); });
+      el('resetImgBtn').addEventListener('click', () => {
+        state.rotation = 0; state.brightness = 0; state.contrast = 115; state.zoom = 1;
+        el('brightnessSlider').value = 0; el('contrastSlider').value = 115;
+        el('brightnessVal').textContent = '0'; el('contrastVal').textContent = '115%';
+        drawPreview();
+      });
+      el('brightnessSlider').addEventListener('input', (e) => {
+        state.brightness = Number(e.target.value);
+        el('brightnessVal').textContent = e.target.value;
+        drawPreview();
+      });
+      el('contrastSlider').addEventListener('input', (e) => {
+        state.contrast = Number(e.target.value);
+        el('contrastVal').textContent = e.target.value + '%';
+        drawPreview();
+      });
+      el('enhanceToggle').addEventListener('change', (e) => { state.enhance = e.target.checked; drawPreview(); });
+
+      // Crop box interaction
+      el('toggleCropBtn').addEventListener('click', () => {
+        state.cropMode = !state.cropMode;
+        const box = el('cropBox');
+        if (state.cropMode) {
+          const r = el('previewCanvas').getBoundingClientRect();
+          const wrap = el('previewWrap').getBoundingClientRect();
+          const left = (r.left - wrap.left) + r.width * 0.08;
+          const top = (r.top - wrap.top) + r.height * 0.08;
+          box.style.left = left + 'px';
+          box.style.top = top + 'px';
+          box.style.width = Math.max(60, r.width * 0.84) + 'px';
+          box.style.height = Math.max(60, r.height * 0.84) + 'px';
+          box.style.display = 'block';
+          el('applyCropBtn').classList.remove('hidden');
+          el('toggleCropBtn').textContent = 'Cancel Crop';
+        } else {
+          box.style.display = 'none';
+          el('applyCropBtn').classList.add('hidden');
+          el('toggleCropBtn').textContent = 'Crop';
+        }
+      });
+      el('applyCropBtn').addEventListener('click', applyCurrentCrop);
+
+      let dragMode = null, startX = 0, startY = 0, startBox = null;
+      el('cropBox').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        dragMode = e.target.dataset.handle || 'move';
+        startX = e.clientX; startY = e.clientY;
+        const b = el('cropBox');
+        startBox = { l: b.offsetLeft, t: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight };
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragMode || !startBox) return;
+        const dx = e.clientX - startX, dy = e.clientY - startY;
+        const b = el('cropBox');
+        if (dragMode === 'move') {
+          b.style.left = Math.max(0, startBox.l + dx) + 'px';
+          b.style.top = Math.max(0, startBox.t + dy) + 'px';
+        } else if (dragMode === 'br') {
+          b.style.width = Math.max(50, startBox.w + dx) + 'px';
+          b.style.height = Math.max(50, startBox.h + dy) + 'px';
+        } else if (dragMode === 'tl') {
+          b.style.left = Math.max(0, startBox.l + dx) + 'px';
+          b.style.top = Math.max(0, startBox.t + dy) + 'px';
+          b.style.width = Math.max(50, startBox.w - dx) + 'px';
+          b.style.height = Math.max(50, startBox.h - dy) + 'px';
+        }
+      });
+      window.addEventListener('pointerup', () => { dragMode = null; });
+
+      document.querySelectorAll('#ocrLangButtons button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#ocrLangButtons button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.ocrLang = btn.dataset.lang;
+        });
+      });
+
+      el('runOcrBtn').addEventListener('click', runOcr);
+      el('viewRawBtn').addEventListener('click', () => el('rawModal').classList.add('open'));
+      el('closeRawBtn').addEventListener('click', () => el('rawModal').classList.remove('open'));
+      el('copyRawBtn').addEventListener('click', () => copyText(state.rawOcrText));
+
+      el('copyAllBtn').addEventListener('click', () => {
+        copyText(state.fields.filter(f => f.value.trim()).map(f => `${f.labelEn}: ${f.value}`).join('\n'));
+      });
+      el('copyNumbersBtn').addEventListener('click', () => {
+        copyText(state.fields.filter(f => f.category === 'num' && f.value.trim()).map(f => `${f.labelEn}: ${f.value}`).join('\n'));
+      });
+      el('copyEnBtn').addEventListener('click', () => {
+        copyText(state.fields.filter(f => f.value.trim() && (f.category === 'en' || f.category === 'num' || hasEnglish(f.value))).map(f => `${f.labelEn}: ${f.value}`).join('\n'));
+      });
+      el('copyBnBtn').addEventListener('click', () => {
+        copyText(state.fields.filter(f => f.value.trim() && (f.category === 'bn' || hasBangla(f.value))).map(f => `${f.labelBn}: ${f.value}`).join('\n'));
+      });
+      el('downloadTxtBtn').addEventListener('click', () => {
+        const lines = [
+          'NID & Birth Certificate Data Extractor',
+          'Document: ' + (state.docType === 'nid' ? 'NID Card' : 'Birth Certificate'),
+          '------------------------------------------',
+          ...state.fields.map(f => `${f.labelEn} (${f.labelBn}): ${f.value || '(Not detected)'}`),
+          '',
+          '--- Original OCR Output ---',
+          state.rawOcrText || ''
+        ].join('\n');
+        const blob = new Blob([lines], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${state.docType || 'document'}_extracted.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+      el('printBtn').addEventListener('click', () => window.print());
+
+      // Live Camera API
+      el('liveCamBtn').addEventListener('click', async () => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          el('cameraInput').click();
+          return;
+        }
+        try {
+          state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          el('camVideo').srcObject = state.stream;
+          el('camModal').classList.add('open');
+        } catch (_) {
+          el('cameraInput').click();
+        }
+      });
+      function closeCamera() {
+        if (state.stream) {
+          state.stream.getTracks().forEach(t => t.stop());
+          state.stream = null;
+        }
+        el('camModal').classList.remove('open');
+      }
+      el('closeCamBtn').addEventListener('click', closeCamera);
+      el('snapCamBtn').addEventListener('click', () => {
+        const video = el('camVideo');
+        const c = document.createElement('canvas');
+        c.width = video.videoWidth || 1280;
+        c.height = video.videoHeight || 720;
+        c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+        closeCamera();
+        const img = new Image();
+        img.onload = () => {
+          state.sourceImage = img;
+          state.rotation = 0;
+          el('previewSection').classList.remove('hidden');
+          el('runOcrBtn').disabled = false;
+          drawPreview();
+        };
+        img.src = c.toDataURL('image/png');
+      });
+    })();
+  </script>
+</body>
+</html>

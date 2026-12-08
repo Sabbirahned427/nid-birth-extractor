@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">NID Extractor</string>
+    <string name="privacy_notice_banner">100% On-Device Processing: Images &amp; extracted data stay in memory only and are never uploaded or saved permanently.</string>
+    <string name="official_disclaimer">Data extraction assistant only — not an official government verification service. OCR can make mistakes; always verify every field against the original document.</string>
+</resources>

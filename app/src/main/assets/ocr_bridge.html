@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local OCR Engine</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+<script>
+  let activeWorker = null;
+  let activeLang = null;
+
+  function notifyProgress(percent, status) {
+    if (window.AndroidOcrBridge && window.AndroidOcrBridge.onProgress) {
+      window.AndroidOcrBridge.onProgress(percent, status);
+    }
+  }
+
+  async function ensureWorker(lang) {
+    if (typeof Tesseract === 'undefined') {
+      throw new Error('OCR engine script failed to load. Please check internet connection for initial Tesseract.js download.');
+    }
+    if (activeWorker && activeLang === lang) {
+      return activeWorker;
+    }
+    if (activeWorker) {
+      try { await activeWorker.terminate(); } catch (_) {}
+      activeWorker = null;
+      activeLang = null;
+    }
+    notifyProgress(5, 'Initializing local OCR worker (' + lang + ')...');
+    activeWorker = await Tesseract.createWorker(lang, 1, {
+      cacheMethod: 'none',
+      logger: (m) => {
+        if (!m) return;
+        const pct = typeof m.progress === 'number' ? Math.round(m.progress * 100) : 0;
+        let label = m.status || 'Processing...';
+        if (label === 'loading tesseract core') label = 'Loading OCR core...';
+        else if (label === 'initializing tesseract') label = 'Initializing OCR engine...';
+        else if (label === 'loading language traineddata') label = 'Downloading language data (' + lang + ')...';
+        else if (label === 'initializing api') label = 'Preparing recognizer...';
+        else if (label === 'recognizing text') label = 'Recognizing Bangla & English text...';
+        notifyProgress(pct, label);
+      }
+    });
+    activeLang = lang;
+    return activeWorker;
+  }
+
+  window.runLocalOcr = async function(base64DataUrl, langCode) {
+    try {
+      const worker = await ensureWorker(langCode || 'ben+eng');
+      notifyProgress(15, 'Running local OCR in browser memory...');
+      const { data } = await worker.recognize(base64DataUrl);
+      const lines = (data.lines || []).map(l => ({
+        text: (l.text || '').trim(),
+        confidence: typeof l.confidence === 'number' ? l.confidence : (data.confidence || 0)
+      })).filter(l => l.text.length > 0);
+
+      const payload = JSON.stringify({
+        rawText: data.text || '',
+        meanConfidence: typeof data.confidence === 'number' ? data.confidence : 0,
+        lines: lines
+      });
+      if (window.AndroidOcrBridge && window.AndroidOcrBridge.onResult) {
+        window.AndroidOcrBridge.onResult(payload);
+      }
+    } catch (err) {
+      const msg = (err && err.message) ? err.message : String(err);
+      if (window.AndroidOcrBridge && window.AndroidOcrBridge.onError) {
+        window.AndroidOcrBridge.onError(msg);
+      }
+    }
+  };
+
+  window.clearOcrMemory = async function() {
+    if (activeWorker) {
+      try { await activeWorker.terminate(); } catch (_) {}
+      activeWorker = null;
+      activeLang = null;
+    }
+  };
+</script>
+</body>
+</html>
