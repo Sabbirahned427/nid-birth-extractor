@@ -134,6 +134,10 @@ class ExtractorViewModel : ViewModel() {
         updateAdjustments { it.copy(enhanceForOcr = !it.enhanceForOcr) }
     }
 
+    fun togglePhotocopyThresholdSharpen() {
+        updateAdjustments { it.copy(photocopyThresholdSharpen = !it.photocopyThresholdSharpen) }
+    }
+
     fun updateCropRect(left: Float, top: Float, right: Float, bottom: Float) {
         updateAdjustments {
             it.copy(

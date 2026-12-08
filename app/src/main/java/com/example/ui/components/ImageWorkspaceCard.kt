@@ -97,6 +97,7 @@ fun ImageWorkspaceCard(
     onUpdateBrightness: (Float) -> Unit,
     onUpdateContrast: (Float) -> Unit,
     onToggleEnhance: () -> Unit,
+    onTogglePhotocopyThreshold: () -> Unit,
     onResetAdjustments: () -> Unit,
     onSelectOcrLanguage: (OcrLanguage) -> Unit,
     onRunOcr: () -> Unit,
@@ -303,6 +304,33 @@ fun ImageWorkspaceCard(
                             Switch(
                                 checked = adjustments.enhanceForOcr,
                                 onCheckedChange = { onToggleEnhance() },
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(Icons.Default.AutoFixHigh, contentDescription = null, tint = NavyPrimary, modifier = Modifier.size(20.dp))
+                                Column {
+                                    Text("Photocopy Threshold & Sharpen", style = MaterialTheme.typography.labelLarge)
+                                    Text(
+                                        "Clears faded scan background & sharpens ink",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = adjustments.photocopyThresholdSharpen,
+                                onCheckedChange = { onTogglePhotocopyThreshold() },
+                                modifier = Modifier.testTag("photocopy_threshold_switch"),
                             )
                         }
 

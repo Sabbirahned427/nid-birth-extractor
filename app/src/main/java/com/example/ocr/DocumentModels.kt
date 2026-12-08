@@ -78,6 +78,7 @@ data class ImageAdjustments(
     val brightness: Float = 0f,     // -80f .. +80f
     val contrast: Float = 1.2f,     // 0.6f .. 2.2f
     val enhanceForOcr: Boolean = true, // Grayscale + contrast + low-res upscaling
+    val photocopyThresholdSharpen: Boolean = false, // Sharpen + threshold for faded photocopies
     val cropLeftFrac: Float = 0f,
     val cropTopFrac: Float = 0f,
     val cropRightFrac: Float = 1f,

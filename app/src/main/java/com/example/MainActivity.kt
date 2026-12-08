@@ -237,6 +237,7 @@ class MainActivity : ComponentActivity() {
                                 onUpdateBrightness = { viewModel.updateBrightness(it) },
                                 onUpdateContrast = { viewModel.updateContrast(it) },
                                 onToggleEnhance = { viewModel.toggleEnhanceForOcr() },
+                                onTogglePhotocopyThreshold = { viewModel.togglePhotocopyThresholdSharpen() },
                                 onResetAdjustments = { viewModel.resetImageAdjustments() },
                                 onSelectOcrLanguage = { viewModel.setOcrLanguage(it) },
                                 onRunOcr = { viewModel.runOcr(ocrEngine) },

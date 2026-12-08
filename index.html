@@ -362,7 +362,7 @@
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>
               </svg>
             </div>
-            <span class="badge">14 Fields • 17-Digit BRN</span>
+            <span class="badge">16 Fields • 17-Digit BRN</span>
           </div>
           <h3>BIRTH CERTIFICATE EXTRACTOR</h3>
           <div class="bn-sub">জন্ম নিবন্ধন সনদ তথ্য উত্তোলন</div>
@@ -421,6 +421,10 @@
               <label style="display:flex;align-items:center;justify-content:space-between;font-size:0.86rem;font-weight:700;gap:10px;">
                 <span>Auto-Enhance for OCR (Grayscale + Contrast Stretch + Upscale)</span>
                 <input id="enhanceToggle" type="checkbox" checked />
+              </label>
+              <label style="display:flex;align-items:center;justify-content:space-between;font-size:0.86rem;font-weight:700;gap:10px;">
+                <span>Photocopy Mode (Threshold &amp; Sharpen for Faded Scans)</span>
+                <input id="photocopyToggle" type="checkbox" />
               </label>
               <div class="slider-item">
                 <label><span>Brightness</span><span id="brightnessVal">0</span></label>
@@ -557,6 +561,7 @@
         brightness: 0,
         contrast: 120,
         enhance: true,
+        photocopy: false,
         zoom: 1,
         cropMode: false,
         rawOcrText: '',
@@ -650,27 +655,52 @@
         return letters.length >= 3;
       }
 
-      function extractBestDateMatch(text) {
-        let norm = convertBnDigits(text || '')
+      function cleanBoxedSeparators(str) {
+        return convertBnDigits(str || '')
+          .replace(/[|¦\[\](){}]/g, ' ')
+          .replace(/(?<=\d)[Oo](?=\d)|\b[Oo](?=\d)/g, '0')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .replace(/(?<=\d)\s+(?=\d)/g, '');
+      }
+
+      function extractBestDateMatch(text, allowContiguousBoxedDigits = false) {
+        const rawNorm = convertBnDigits(text || '')
+          .replace(/[|¦\[\](){}]/g, ' ')
           .replace(/(?<=\d)[Oo](?=\d)|\b[Oo](?=\d)/g, '0')
           .replace(/\s+/g, ' ')
           .trim();
+        const boxedNorm = rawNorm.replace(/(?<=\d)\s+(?=\d)/g, '');
 
         const wordRx = /\b0?\s*([0-3]?\d)\s*[-/. ]*\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|June|July|August|September|October|November|December|জানুয়ারি|জানুয়ারি|জানুয়ারী|জানুয়ারী|ফেব্রুয়ারি|ফেব্রুয়ারি|মার্চ|এপ্রিল|মে|জুন|জুলাই|আগস্ট|আগষ্ট|সেপ্টেম্বর|অক্টোবর|নভেম্বর|ডিসেম্বর)\s*[-/. ,]*\s*((?:19|20)\d{2})\b/i;
-        const mw = norm.match(wordRx);
-        if (mw) {
-          const day = parseInt(mw[1], 10);
-          if (day >= 1 && day <= 31) {
-            return `${String(day).padStart(2, '0')} ${normalizeDate(mw[2])} ${mw[3]}`;
+        const numRx = /\b(?:0\s+)?([0-3]?\d)\s*[-/.]\s*([01]?\d)\s*[-/.]\s*((?:19|20)\d{2})\b/;
+
+        for (const candidate of [rawNorm, boxedNorm]) {
+          const mw = candidate.match(wordRx);
+          if (mw) {
+            const day = parseInt(mw[1], 10);
+            if (day >= 1 && day <= 31) {
+              return `${String(day).padStart(2, '0')} ${normalizeDate(mw[2])} ${mw[3]}`;
+            }
+          }
+          const mn = candidate.match(numRx);
+          if (mn) {
+            const day = parseInt(mn[1], 10);
+            const mon = parseInt(mn[2], 10);
+            if (day >= 1 && day <= 31 && mon >= 1 && mon <= 12) {
+              return `${String(day).padStart(2, '0')}/${String(mon).padStart(2, '0')}/${mn[3]}`;
+            }
           }
         }
-        const numRx = /\b(?:0\s+)?([0-3]?\d)\s*[-/.]\s*([01]?\d)\s*[-/.]\s*((?:19|20)\d{2})\b/;
-        const mn = norm.match(numRx);
-        if (mn) {
-          const day = parseInt(mn[1], 10);
-          const mon = parseInt(mn[2], 10);
-          if (day >= 1 && day <= 31 && mon >= 1 && mon <= 12) {
-            return `${String(day).padStart(2, '0')}/${String(mon).padStart(2, '0')}/${mn[3]}`;
+
+        if (allowContiguousBoxedDigits) {
+          const m8 = boxedNorm.match(/\b([0-3]\d)([01]\d)((?:19|20)\d{2})\b/);
+          if (m8) {
+            const day = parseInt(m8[1], 10);
+            const mon = parseInt(m8[2], 10);
+            if (day >= 1 && day <= 31 && mon >= 1 && mon <= 12) {
+              return `${m8[1]}/${m8[2]}/${m8[3]}`;
+            }
           }
         }
         return null;
@@ -752,9 +782,11 @@
             { key:'name_en', group:'personal', labelEn:"Name (English)", labelBn:"নাম (ইংরেজি)", category:'en', value:'', raw:'', conf:null },
             { key:'dob', group:'personal', labelEn:"Date of Birth", labelBn:"জন্ম তারিখ", category:'num', value:'', raw:'', conf:null },
             { key:'gender', group:'personal', labelEn:"Gender", labelBn:"লিঙ্গ", category:'mix', value:'', raw:'', conf:null },
-            { key:'father_name', group:'parents', labelEn:"Father's Name", labelBn:"পিতার নাম", category:'mix', value:'', raw:'', conf:null },
+            { key:'father_bn', group:'parents', labelEn:"Father's Name (Bangla)", labelBn:"পিতার নাম (বাংলা)", category:'bn', value:'', raw:'', conf:null },
+            { key:'father_en', group:'parents', labelEn:"Father's Name (English)", labelBn:"পিতার নাম (ইংরেজি)", category:'en', value:'', raw:'', conf:null },
             { key:'father_brn', group:'parents', labelEn:"Father's Birth Reg. No.", labelBn:"পিতার জন্ম নিবন্ধন নম্বর", category:'num', value:'', raw:'', conf:null },
-            { key:'mother_name', group:'parents', labelEn:"Mother's Name", labelBn:"মাতার নাম", category:'mix', value:'', raw:'', conf:null },
+            { key:'mother_bn', group:'parents', labelEn:"Mother's Name (Bangla)", labelBn:"মাতার নাম (বাংলা)", category:'bn', value:'', raw:'', conf:null },
+            { key:'mother_en', group:'parents', labelEn:"Mother's Name (English)", labelBn:"মাতার নাম (ইংরেজি)", category:'en', value:'', raw:'', conf:null },
             { key:'mother_brn', group:'parents', labelEn:"Mother's Birth Reg. No.", labelBn:"মাতার জন্ম নিবন্ধন নম্বর", category:'num', value:'', raw:'', conf:null },
             { key:'reg_number', group:'id_birth', labelEn:"Registration Number", labelBn:"নিবন্ধন নম্বর", category:'num', value:'', raw:'', conf:null },
             { key:'birth_reg_number', group:'id_birth', labelEn:"Birth Registration Number (17 digits)", labelBn:"জন্ম নিবন্ধন নম্বর", category:'num', value:'', raw:'', conf:null },
@@ -891,6 +923,54 @@
         ctx.putImageData(imgData, 0, 0);
       }
 
+      // Gentle 3x3 unsharp filter + photocopy ink/background thresholding
+      function applySharpenAndPhotocopyThreshold(canvas) {
+        const w = canvas.width;
+        const h = canvas.height;
+        if (w < 3 || h < 3) return;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const src = new Uint8ClampedArray(imgData.data);
+        const dst = imgData.data;
+
+        let lumSum = 0;
+        const count = w * h;
+        for (let i = 0; i < src.length; i += 4) {
+          lumSum += src[i];
+        }
+        const meanLum = Math.round(lumSum / count);
+        const highCutoff = Math.max(135, Math.min(225, meanLum + 18));
+        const lowCutoff = Math.max(30, Math.min(130, meanLum - 48));
+        const range = Math.max(1, highCutoff - lowCutoff);
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const pIdx = (y * w + x) * 4;
+            const center = src[pIdx];
+            let sharpened = center;
+            if (x > 0 && x < w - 1 && y > 0 && y < h - 1) {
+              const top = src[((y - 1) * w + x) * 4];
+              const bot = src[((y + 1) * w + x) * 4];
+              const left = src[(y * w + (x - 1)) * 4];
+              const right = src[(y * w + (x + 1)) * 4];
+              sharpened = Math.max(0, Math.min(255, Math.floor((6 * center - top - bot - left - right) / 2)));
+            }
+            let outLum;
+            if (sharpened >= highCutoff) {
+              outLum = 255;
+            } else if (sharpened <= lowCutoff) {
+              outLum = Math.max(0, Math.min(255, Math.round(sharpened * 0.45)));
+            } else {
+              const t = (sharpened - lowCutoff) / range;
+              outLum = Math.max(0, Math.min(255, Math.round(lowCutoff * 0.45 + t * (255 - lowCutoff * 0.45))));
+            }
+            dst[pIdx] = dst[pIdx + 1] = dst[pIdx + 2] = outLum;
+            dst[pIdx + 3] = 255;
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
       function loadImageFile(file) {
         if (!file) return;
         const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -909,10 +989,12 @@
             state.contrast = 120;
             state.zoom = 1;
             state.cropMode = false;
+            state.photocopy = false;
             el('brightnessSlider').value = 0;
             el('contrastSlider').value = 120;
             el('brightnessVal').textContent = '0';
             el('contrastVal').textContent = '120%';
+            el('photocopyToggle').checked = false;
             el('previewSection').classList.remove('hidden');
             el('runOcrBtn').disabled = false;
             drawPreview(false);
@@ -952,8 +1034,11 @@
         ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
         ctx.restore();
 
-        if (forOcr || state.enhance || state.brightness !== 0 || state.contrast !== 100) {
-          applyPixelEnhance(canvas, state.brightness, state.contrast, state.enhance);
+        if (forOcr || state.enhance || state.photocopy || state.brightness !== 0 || state.contrast !== 100) {
+          applyPixelEnhance(canvas, state.brightness, state.contrast, state.enhance || state.photocopy);
+        }
+        if (state.photocopy) {
+          applySharpenAndPhotocopyThreshold(canvas);
         }
 
         if (!forOcr) {
@@ -1004,6 +1089,16 @@
         const used = new Set();
 
         const containsLbl = (line, lbl) => line.replace(/ঃ/g, ':').toLowerCase().includes(lbl.replace(/ঃ/g, ':').toLowerCase());
+        const isPrecededByOtherPrefix = (line, lbl) => {
+          const normLbl = lbl.replace(/ঃ/g, ':').replace(/:+$/, '').trim();
+          if (normLbl.toLowerCase() !== 'name' && normLbl !== 'নাম') return false;
+          const normLine = line.replace(/ঃ/g, ':');
+          const idx = normLine.toLowerCase().indexOf(normLbl.toLowerCase());
+          if (idx <= 0) return false;
+          const prefix = normLine.slice(0, idx).toLowerCase();
+          return ['পিতা','মাতা','স্বামী','স্ত্রী','নিবন্ধন','কার্যালয়','স্থান','father','mother','husband','spouse','office','place']
+            .some(p => prefix.includes(p));
+        };
         const stripLbl = (line, lbl) => {
           const i = line.toLowerCase().indexOf(lbl.toLowerCase());
           if (i < 0) return line.trim();
@@ -1012,7 +1107,7 @@
         const findLabeled = (labels, opts = {}) => {
           for (let i = 0; i < clean.length; i++) {
             if (used.has(i)) continue;
-            const lbl = labels.find(l => containsLbl(clean[i].text, l));
+            const lbl = labels.find(l => containsLbl(clean[i].text, l) && !isPrecededByOtherPrefix(clean[i].text, l));
             if (!lbl) continue;
             const val = stripLbl(clean[i].text, lbl);
             const checkScript = (s) => (!opts.bn || hasBangla(s)) && (!opts.en || hasEnglish(s));
@@ -1070,14 +1165,14 @@
         };
 
         const findDob = () => {
-          const m = findLabeled(['জন্ম তারিখ', 'Date of Birth', 'DOB']);
+          const m = findLabeled(['জন্ম তারিখ', 'Date of Birth', 'DOB', 'Birth Date']);
           if (m && /[0-9০-৯]/.test(m.val)) {
-            const fixed = extractBestDateMatch(m.raw) || normalizeDate(m.raw);
+            const fixed = extractBestDateMatch(m.raw, true) || normalizeDate(m.raw);
             return { val: fixed, raw: m.raw, conf: m.conf };
           }
           for (let i = 0; i < clean.length; i++) {
             if (used.has(i)) continue;
-            const hit = extractBestDateMatch(clean[i].text);
+            const hit = extractBestDateMatch(clean[i].text, false);
             if (hit) { used.add(i); return { val: hit, raw: clean[i].text, conf: clean[i].conf }; }
           }
           return null;
@@ -1090,42 +1185,52 @@
           f.raw = matched.raw;
           f.conf = matched.conf;
           if (mode === 'num') {
-            const d = extractDigitsOnly(matched.raw);
+            const d = extractDigitsOnly(cleanBoxedSeparators(matched.raw));
             f.value = d || convertBnDigits(matched.raw);
           } else if (mode === 'date') {
-            f.value = extractBestDateMatch(matched.val) || normalizeDate(matched.raw);
+            f.value = extractBestDateMatch(matched.val, true) || normalizeDate(matched.raw);
           } else {
             f.value = matched.val;
           }
+        };
+
+        const extractParentBn = (labels) => {
+          const m = findLabeled(labels, { bn: true, rejectAddress: true });
+          if (!m) return null;
+          const c = cleanNoiseText(m.val, { bn: true });
+          if (c.length < 2 || isAddressLine(c) || isHeaderOrNonName(c)) return null;
+          return { ...m, val: c };
+        };
+
+        const extractParentEn = (labels) => {
+          const m = findLabeled(labels, { en: true, rejectAddress: true });
+          if (!m) return null;
+          const c = cleanNoiseText(m.val, { en: true });
+          return isValidEnglishName(c) ? { ...m, val: c } : null;
         };
 
         if (state.docType === 'nid') {
           setField('name_bn', findNameBn(['নাম', 'নামঃ', 'নাম:']));
           setField('name_en', findNameEn(['Name', 'NAME']));
 
-          const fBn = findLabeled(['পিতার নাম', 'পিতা', 'পিতাঃ', 'স্বামী'], { bn: true, rejectAddress: true });
-          setField('father_bn', fBn ? { ...fBn, val: cleanNoiseText(fBn.val, { bn: true }) } : null);
-
-          const fEn = findLabeled(["Father's Name", 'Father Name', 'Father'], { en: true, rejectAddress: true });
-          const fEnClean = fEn ? cleanNoiseText(fEn.val, { en: true }) : '';
-          setField('father_en', isValidEnglishName(fEnClean) ? { ...fEn, val: fEnClean } : null);
-
-          const mBn = findLabeled(['মাতার নাম', 'মাতা', 'মাতাঃ'], { bn: true, rejectAddress: true });
-          setField('mother_bn', mBn ? { ...mBn, val: cleanNoiseText(mBn.val, { bn: true }) } : null);
-
-          const mEn = findLabeled(["Mother's Name", 'Mother Name', 'Mother'], { en: true, rejectAddress: true });
-          const mEnClean = mEn ? cleanNoiseText(mEn.val, { en: true }) : '';
-          setField('mother_en', isValidEnglishName(mEnClean) ? { ...mEn, val: mEnClean } : null);
+          setField('father_bn', extractParentBn(['পিতার নাম', 'পিতা', 'পিতাঃ', 'স্বামী']));
+          setField('father_en', extractParentEn(["Father's Name", 'Father Name', 'Father']));
+          setField('mother_bn', extractParentBn(['মাতার নাম', 'মাতা', 'মাতাঃ']));
+          setField('mother_en', extractParentEn(["Mother's Name", 'Mother Name', 'Mother']));
 
           setField('dob', findDob(), 'date');
 
-          let nidM = findLabeled(['NID No', 'ID NO', 'National ID', 'এনআইডি', 'আইডি নং']);
-          if (!nidM || ![10, 13, 17].includes(extractDigitsOnly(nidM.raw).length)) {
+          let nidM = findLabeled(['NID No', 'ID NO', 'National ID', 'এনআইডি', 'আইডি নং', 'পরিচয়পত্র নং']);
+          if (!nidM || ![10, 13, 17].includes(extractDigitsOnly(cleanBoxedSeparators(nidM.raw)).length)) {
+            const nidBoxRx = /[0-9০-৯][0-9০-৯\s\-|¦[\]]{8,42}[0-9০-৯]/;
             for (let i = 0; i < clean.length; i++) {
-              const d = extractDigitsOnly(clean[i].text);
-              if ([10, 13, 17].includes(d.length)) {
-                nidM = { val: d, raw: clean[i].text, conf: clean[i].conf };
-                break;
+              const m = clean[i].text.match(nidBoxRx);
+              if (m) {
+                const d = extractDigitsOnly(cleanBoxedSeparators(m[0]));
+                if ([10, 13, 17].includes(d.length)) {
+                  nidM = { val: d, raw: m[0].trim(), conf: clean[i].conf };
+                  break;
+                }
               }
             }
           }
@@ -1141,14 +1246,23 @@
           const addr = findLabeled(['ঠিকানা', 'Address', 'বাসা/হোল্ডিং']);
           setField('address', addr ? { ...addr, val: cleanNoiseText(addr.val, { multiline: true }) } : null);
         } else {
-          const brnLabeled = findLabeled(['জন্ম নিবন্ধন নম্বর', 'Birth Registration Number', 'Birth Registration No', 'BRN']);
+          const brnLabeled = findLabeled(['জন্ম নিবন্ধন নম্বর', 'জন্ম নিবন্ধন নং', 'Birth Registration Number', 'Birth Registration No', 'BRN']);
           let brn = brnLabeled;
-          if (!brn || extractDigitsOnly(brn.raw).length < 10) {
-            const hit = clean.find(l => extractDigitsOnly(l.text).length === 17);
-            if (hit) brn = { val: extractDigitsOnly(hit.text), raw: hit.text, conf: hit.conf };
+          if (!brn || extractDigitsOnly(cleanBoxedSeparators(brn.raw)).length < 8) {
+            const brnBoxRx = /[0-9০-৯][0-9০-৯\s\-|¦[\]]{15,52}[0-9০-৯]/;
+            for (let i = 0; i < clean.length; i++) {
+              const m = clean[i].text.match(brnBoxRx);
+              if (m) {
+                const d = extractDigitsOnly(cleanBoxedSeparators(m[0]));
+                if (d.length === 17) {
+                  brn = { val: d, raw: m[0].trim(), conf: clean[i].conf };
+                  break;
+                }
+              }
+            }
           }
           setField('birth_reg_number', brn, 'num');
-          setField('reg_number', findLabeled(['নিবন্ধন নম্বর', 'নিবন্ধন নং', 'Registration Number', 'Registration No', 'Reg No']), 'num');
+          setField('reg_number', findLabeled(['নিবন্ধন নম্বর', 'নিবন্ধন নং', 'Registration Number', 'Registration No', 'Reg. No', 'Reg No']), 'num');
           setField('name_bn', findNameBn(['নিবন্ধিত ব্যক্তির নাম', 'শিশুর নাম', 'নাম', 'নামঃ']));
           setField('name_en', findNameEn(["Registered Person's Name", "Child's Name", 'Name']));
           setField('dob', findDob(), 'date');
@@ -1156,20 +1270,20 @@
           const gM = findLabeled(['লিঙ্গ', 'Gender', 'Sex']);
           setField('gender', gM ? { ...gM, val: cleanNoiseText(gM.val) } : null);
 
-          setField('father_brn', findLabeled(["পিতার জন্ম নিবন্ধন নম্বর", "Father's Birth Registration Number", "Father Birth Registration"]), 'num');
-          const fName = findLabeled(['পিতার নাম', 'পিতা', "Father's Name", 'Father Name'], { rejectAddress: true });
-          setField('father_name', fName ? { ...fName, val: cleanNoiseText(fName.val) } : null);
+          setField('father_brn', findLabeled(["পিতার জন্ম নিবন্ধন নম্বর", "পিতার জন্ম নিবন্ধন নং", "Father's Birth Registration Number", "Father's Birth Registration No", "Father Birth Registration"]), 'num');
+          setField('father_bn', extractParentBn(['পিতার নাম', 'পিতা', 'পিতাঃ', 'পিতা:']));
+          setField('father_en', extractParentEn(["Father's Name", 'Father Name']));
 
-          setField('mother_brn', findLabeled(["মাতার জন্ম নিবন্ধন নম্বর", "Mother's Birth Registration Number", "Mother Birth Registration"]), 'num');
-          const mName = findLabeled(['মাতার নাম', 'মাতা', "Mother's Name", 'Mother Name'], { rejectAddress: true });
-          setField('mother_name', mName ? { ...mName, val: cleanNoiseText(mName.val) } : null);
+          setField('mother_brn', findLabeled(["মাতার জন্ম নিবন্ধন নম্বর", "মাতার জন্ম নিবন্ধন নং", "Mother's Birth Registration Number", "Mother's Birth Registration No", "Mother Birth Registration"]), 'num');
+          setField('mother_bn', extractParentBn(['মাতার নাম', 'মাতা', 'মাতাঃ', 'মাতা:']));
+          setField('mother_en', extractParentEn(["Mother's Name", 'Mother Name']));
 
-          const bp = findLabeled(['জন্মস্থান', 'Place of Birth', 'Birthplace']);
+          const bp = findLabeled(['জন্মস্থান', 'Place of Birth', 'Birthplace', 'Birth Place']);
           setField('birthplace', bp ? { ...bp, val: cleanNoiseText(bp.val, { multiline: true }) } : null);
           const pa = findLabeled(['স্থায়ী ঠিকানা', 'Permanent Address']);
           setField('permanent_address', pa ? { ...pa, val: cleanNoiseText(pa.val, { multiline: true }) } : null);
-          setField('reg_date', findLabeled(['নিবন্ধনের তারিখ', 'Date of Registration', 'Registration Date']), 'date');
-          const io = findLabeled(['নিবন্ধক কার্যালয়', 'ইস্যুকারী অফিস', 'Issuing Office', 'Office of the Registrar']);
+          setField('reg_date', findLabeled(['নিবন্ধনের তারিখ', 'Date of Registration', 'Registration Date', 'প্রদানের তারিখ', 'Date of Issue']), 'date');
+          const io = findLabeled(['নিবন্ধক কার্যালয়', 'ইস্যুকারী অফিস', 'Issuing Office', 'Office of the Registrar', 'কার্যালয়']);
           setField('issuing_office', io ? { ...io, val: cleanNoiseText(io.val, { multiline: true }) } : null);
         }
 
@@ -1281,9 +1395,10 @@
       el('zoomInBtn').addEventListener('click', () => { state.zoom = Math.min(3.5, state.zoom + 0.3); drawPreview(false); });
       el('zoomOutBtn').addEventListener('click', () => { state.zoom = Math.max(1, state.zoom - 0.3); drawPreview(false); });
       el('resetImgBtn').addEventListener('click', () => {
-        state.rotation = 0; state.brightness = 0; state.contrast = 120; state.zoom = 1;
+        state.rotation = 0; state.brightness = 0; state.contrast = 120; state.zoom = 1; state.photocopy = false;
         el('brightnessSlider').value = 0; el('contrastSlider').value = 120;
         el('brightnessVal').textContent = '0'; el('contrastVal').textContent = '120%';
+        el('photocopyToggle').checked = false;
         drawPreview(false);
       });
       el('brightnessSlider').addEventListener('input', (e) => {
@@ -1297,6 +1412,7 @@
         drawPreview(false);
       });
       el('enhanceToggle').addEventListener('change', (e) => { state.enhance = e.target.checked; drawPreview(false); });
+      el('photocopyToggle').addEventListener('change', (e) => { state.photocopy = e.target.checked; drawPreview(false); });
 
       el('toggleCropBtn').addEventListener('click', () => {
         state.cropMode = !state.cropMode;

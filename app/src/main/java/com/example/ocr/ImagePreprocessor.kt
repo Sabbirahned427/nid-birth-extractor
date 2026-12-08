@@ -120,7 +120,7 @@ object ImagePreprocessor {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
         val cm = ColorMatrix()
-        if (adj.enhanceForOcr) {
+        if (adj.enhanceForOcr || adj.photocopyThresholdSharpen) {
             cm.setSaturation(0f)
         }
 
@@ -146,7 +146,56 @@ object ImagePreprocessor {
         if (forOcrExecution && adj.enhanceForOcr) {
             applyAdaptiveHistogramStretch(output)
         }
+        if (adj.photocopyThresholdSharpen) {
+            applySharpenAndPhotocopyThreshold(output)
+        }
         return output
+    }
+
+    private fun applySharpenAndPhotocopyThreshold(bitmap: Bitmap) {
+        val w = bitmap.width
+        val h = bitmap.height
+        if (w < 3 || h < 3) return
+        val src = IntArray(w * h)
+        val dst = IntArray(w * h)
+        bitmap.getPixels(src, 0, w, 0, 0, w, h)
+
+        var lumSum = 0L
+        for (p in src) {
+            lumSum += (p and 0xFF)
+        }
+        val meanLum = (lumSum / src.size).toInt()
+        val highCutoff = (meanLum + 18).coerceIn(135, 225)
+        val lowCutoff = (meanLum - 48).coerceIn(30, 130)
+
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                val idx = y * w + x
+                val center = src[idx] and 0xFF
+                val sharpened = if (x in 1 until (w - 1) && y in 1 until (h - 1)) {
+                    val top = src[(y - 1) * w + x] and 0xFF
+                    val bot = src[(y + 1) * w + x] and 0xFF
+                    val left = src[y * w + (x - 1)] and 0xFF
+                    val right = src[y * w + (x + 1)] and 0xFF
+                    // Gentle 3x3 unsharp enhancement preserving Bengali diacritics
+                    ((5 * center - top - bot - left - right + center) / 2).coerceIn(0, 255)
+                } else {
+                    center
+                }
+
+                // Soft photocopy thresholding: clean faded background to white, deepen ink
+                val outLum = when {
+                    sharpened >= highCutoff -> 255
+                    sharpened <= lowCutoff -> (sharpened * 0.45f).roundToInt().coerceIn(0, 255)
+                    else -> {
+                        val t = (sharpened - lowCutoff).toFloat() / (highCutoff - lowCutoff).coerceAtLeast(1)
+                        (lowCutoff * 0.45f + t * (255f - lowCutoff * 0.45f)).roundToInt().coerceIn(0, 255)
+                    }
+                }
+                dst[idx] = (0xFF shl 24) or (outLum shl 16) or (outLum shl 8) or outLum
+            }
+        }
+        bitmap.setPixels(dst, 0, w, 0, 0, w, h)
     }
 
     private fun applyAdaptiveHistogramStretch(bitmap: Bitmap) {

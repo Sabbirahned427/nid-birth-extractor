@@ -113,14 +113,60 @@ class ExtractorParserTest {
         assertEquals("TANZINA AKTER", fields["name_en"]?.value)
         assertEquals("01 Jan 2001", fields["dob"]?.value)
         assertEquals("মহিলা / Female", fields["gender"]?.value)
-        assertEquals("মোঃ জসিম উদ্দিন", fields["father_name"]?.value)
+        assertEquals("মোঃ জসিম উদ্দিন", fields["father_bn"]?.value)
+        assertEquals("", fields["father_en"]?.value)
         assertEquals("19750912345678901", fields["father_brn"]?.value)
-        assertEquals("সালেহা বেগম", fields["mother_name"]?.value)
+        assertEquals("সালেহা বেগম", fields["mother_bn"]?.value)
+        assertEquals("", fields["mother_en"]?.value)
         assertEquals("", fields["mother_brn"]?.value)
         assertFalse(fields["mother_brn"]?.isLowConfidence == true)
         assertEquals("ঢাকা, বাংলাদেশ", fields["birthplace"]?.value)
         assertEquals("মিরপুর-১০, ঢাকা", fields["permanent_address"]?.value)
         assertEquals("10/05/2018", fields["reg_date"]?.value)
         assertEquals("ঢাকা উত্তর সিটি কর্পোরেশন", fields["issuing_office"]?.value)
+    }
+
+    @Test
+    fun boxedBanglaDigitsDatesAndDivisionAddressGuardParseCleanly() {
+        val boxedLines = listOf(
+            OcrLine("জন্ম নিবন্ধন নম্বর: | ২ | ০ | ০ | ১ | ০ | ৯ | ১ | ২ | ৩ | ৪ | ৫ | ৬ | ৭ | ৮ | ৯ | ০ | ১ |", 85f),
+            OcrLine("নাম: মাহফুজুর রহমান", 86f),
+            OcrLine("জন্ম তারিখ: | ০ | ৫ | / | ০ | ৮ | / | ১ | ৯ | ৯ | ৫ |", 83f),
+            OcrLine("পিতার নাম: মোঃ রফিকুল ইসলাম", 84f),
+            OcrLine("Father's Name: MD RAFIQUL ISLAM", 82f),
+            OcrLine("মাতার নাম: বিভাগ: ঢাকা, জেলা: ঢাকা", 79f),
+        )
+        val result = OcrResult(
+            rawText = boxedLines.joinToString("\n") { it.text },
+            meanConfidence = 83f,
+            lines = boxedLines,
+        )
+
+        val fields = DocumentParser.parseBirthCertificate(result).associateBy { it.key }
+        assertEquals("20010912345678901", fields["birth_reg_number"]?.value)
+        assertEquals("05/08/1995", fields["dob"]?.value)
+        assertEquals("মাহফুজুর রহমান", fields["name_bn"]?.value)
+        assertEquals("মোঃ রফিকুল ইসলাম", fields["father_bn"]?.value)
+        assertEquals("MD RAFIQUL ISLAM", fields["father_en"]?.value)
+        // Division/district address keywords must never leak into Mother's Name
+        assertEquals("", fields["mother_bn"]?.value)
+    }
+
+    @Test
+    fun boxed8DigitDobWithoutSlashesParsesWhenLabeled() {
+        val lines = listOf(
+            OcrLine("নাম: মোঃ সুমন মিয়া", 88f),
+            OcrLine("Date of Birth: | ০ | ৫ | ০ | ৮ | ১ | ৯ | ৯ | ৫ |", 84f),
+            OcrLine("NID No: [ ১ | ৯ | ৯ | ৫ | ৩ | ৩ | ১ | ০ | ২ | ৪ | ৫ | ০ | ১ ]", 86f),
+        )
+        val result = OcrResult(
+            rawText = lines.joinToString("\n") { it.text },
+            meanConfidence = 86f,
+            lines = lines,
+        )
+
+        val fields = DocumentParser.parseNidCard(result).associateBy { it.key }
+        assertEquals("05/08/1995", fields["dob"]?.value)
+        assertEquals("1995331024501", fields["nid_number"]?.value)
     }
 }
